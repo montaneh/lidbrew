@@ -24,6 +24,18 @@ func disabled() -> Bool? {
     return nil
 }
 
+enum CloseAction: String, CaseIterable {
+    case ask, background, quit
+    static let key = "lastWindowCloseAction"
+    var title: String {
+        switch self {
+        case .ask: return L("每次询问","Ask Every Time")
+        case .background: return L("在后台继续守护","Keep Running in Background")
+        case .quit: return L("停止守护并退出","Stop Protection and Quit")
+        }
+    }
+}
+
 final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotificationCenterDelegate {
     func userNotificationCenter(_ center:UNUserNotificationCenter, willPresent notification:UNNotification,
                                 withCompletionHandler done:@escaping (UNNotificationPresentationOptions)->Void) {
@@ -95,21 +107,37 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
         let other: NSWindow? = sender === panel ? settings : panel
         if other?.isVisible == true || other?.isMiniaturized == true { return true }
         guard sender.attachedSheet == nil else { return false }
+        let defaults = UserDefaults.standard
+        switch CloseAction(rawValue: defaults.string(forKey: CloseAction.key) ?? "") ?? .ask {
+        case .background: return true
+        case .quit:
+            DispatchQueue.main.async { NSApp.terminate(nil) }
+            return false
+        case .ask: break
+        }
 
         let alert = NSAlert()
         alert.messageText = L("关闭窗口后，继续守护吗？", "Keep protection on?")
         alert.informativeText = L(
             "后台运行时会隐藏 Dock 图标。从菜单栏的咖啡杯重新打开窗口，图标就会恢复。",
             "Running in the background hides the Dock icon. Reopen LidBrew from the menu bar coffee cup to bring it back.")
-        alert.addButton(withTitle:L("在后台继续守护","Keep Running in Background")).keyEquivalent = "\r"
-        alert.addButton(withTitle:L("停止守护并退出","Stop Protection and Quit")).hasDestructiveAction = true
+        alert.showsSuppressionButton = true
+        alert.suppressionButton?.title = L("记住我的选择","Remember my choice")
+        alert.addButton(withTitle:CloseAction.background.title).keyEquivalent = "\r"
+        alert.addButton(withTitle:CloseAction.quit.title).hasDestructiveAction = true
         alert.addButton(withTitle:L("取消","Cancel")).keyEquivalent = "\u{1b}"
         alert.beginSheetModal(for:sender) { [weak self] response in
+            let action: CloseAction
             switch response {
-            case .alertFirstButtonReturn: self?.menuBarOnly()
-            case .alertSecondButtonReturn: NSApp.terminate(nil)
-            default: break
+            case .alertFirstButtonReturn: action = .background
+            case .alertSecondButtonReturn: action = .quit
+            default: return
             }
+            if alert.suppressionButton?.state == .on {
+                defaults.set(action.rawValue, forKey: CloseAction.key)
+            }
+            if action == .background { self?.menuBarOnly() }
+            else { NSApp.terminate(nil) }
         }
         return false
     }

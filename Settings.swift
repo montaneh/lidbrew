@@ -24,6 +24,7 @@ extension Keeper {
 struct Preferences: View {
     let keeper:Keeper
     @ObservedObject var journal = Journal.shared
+    @AppStorage(CloseAction.key) var closeAction = CloseAction.ask
     @AppStorage("automatic") var automatic = true
     @AppStorage("autoLid") var autoLid = false
     @AppStorage("threshold") var threshold = 85
@@ -61,6 +62,11 @@ struct Preferences: View {
                 Form {
                     Section(L("启动与更新","Startup & updates")) {
                         LoginOption()
+                        Picker(L("关闭最后一个窗口时","When closing the last window"),selection:$closeAction) {
+                            ForEach(CloseAction.allCases,id: \.self) { action in
+                                Text(action.title).tag(action)
+                            }
+                        }.pickerStyle(.menu)
                         UpdateOptions(keeper:keeper)
                     }
                     Section(L("自动守护", "Automatic mode")) {
