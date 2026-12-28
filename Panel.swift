@@ -16,6 +16,10 @@ final class Display: ObservableObject {
     @Published var end: Date?
     @Published var clients = ""
     @Published var count: Int?
+    @Published var detected:Int?
+    private var manualSelection:(Int,Bool)?
+    @Published var automaticSession = false
+    @Published var autoRequiresPower = true
     @Published var grace: Date?
     @Published var fallback = false
     @Published var progress = 0.0
@@ -30,16 +34,27 @@ final class Display: ObservableObject {
         tracking = app.tracking
         plugged = (running ? app.unlimited : unlimited) ? app.unlimitedAC : app.timedAC
         count = app.tasks?.count
+        detected = app.detected
+        automaticSession = app.automaticSession
+        autoRequiresPower = app.unlimitedAC
         clients = Set(app.monitor.sessions.filter { !$0.active.isEmpty }.map(\.source) + app.monitor.desktop.active.map(\.title)).sorted().joined(separator:" · ")
         grace = app.tasks?.idleSince?.addingTimeInterval(60)
         fallback = app.fallback
         now = Date()
         if running {
+            if !automaticSession { manualSelection = nil }
+            else if manualSelection == nil { manualSelection = (hours,lid) }
             lid = app.marker != nil
             hours = app.duration / 3600
             progress = max(0,min(1,(end?.timeIntervalSince(now) ?? 0)/Double(max(1,app.duration))))
             note = ""
         } else {
+            if let prior = manualSelection {
+                manualSelection = nil
+                hours = prior.0
+                lid = prior.1
+                plugged = unlimited ? app.unlimitedAC : app.timedAC
+            }
             note = app.message.hasPrefix(L("待机", "Idle")) ? "" : app.message
         }
     }
@@ -75,6 +90,7 @@ final class Display: ObservableObject {
         if scanning { return L("正在检查运行条件…", "Checking your settings…") }
         if !running { return lid ? L("屏幕熄灭后，任务也能继续运行。", "Tasks keep running with the display off.") : L("屏幕可以熄灭，合盖后 Mac 仍会睡眠。", "The display can turn off. Closing the lid still puts your Mac to sleep.") }
         guard let end else { return L("请在系统窗口中完成管理员授权。", "Approve the system prompt before closing the lid.") }
+        if grace != nil { return L("若有新任务，守护将继续。","New tasks will keep your Mac awake.") }
         if unlimited { return plugged ? L("∞  不限时 · 拔掉电源后停止", "Unlimited · Stops when unplugged") : L("∞  不限时 · 电池供电降至 20% 时停止", "Unlimited · Stops at 20% on battery") }
         let minutes = max(0,Int(ceil(end.timeIntervalSince(now)/60)))
         let left = minutes >= 60 ? L("\(minutes / 60) 小时", "\(minutes / 60)h") + (minutes % 60 == 0 ? "" : L(" \(minutes % 60) 分钟", " \(minutes % 60)m")) : L("\(minutes) 分钟", "\(minutes)m")
@@ -174,15 +190,27 @@ struct BrewSwitch: ToggleStyle {
 struct Controls: View {
     @ObservedObject var model: Display
     @AppStorage("interfaceLanguage") var language = "system"
-    @AppStorage("automatic") var automatic = false
+    @AppStorage("automatic") var automatic = true
+    @AppStorage("autoLid") var autoLid = false
     @Environment(\.colorScheme) var scheme
     var accent:Color { scheme == .dark ? .mint : Color(red:0.13,green:0.52,blue:0.48) }
     var blocked:Bool { !model.running && model.plugged && model.power?.ac == false }
     var summary:String {
         if model.running || model.scanning { return model.detail }
         if blocked { return L("请接电，或关闭下方「仅接电运行」", "Plug in or turn off “Power adapter only” below.") }
-        if model.tracking { return L("先启动 AI 任务，再点「开始运行」", "Start an AI task, then click Start.") }
-        return model.lid ? L("启动后，合上屏幕也能继续工作", "Your tasks can run with the lid closed.") : L("允许屏幕熄灭，使用时请保持开盖", "The display can turn off. Leave the lid open.")
+        if let n = model.detected, n > 0, model.tracking {
+            return L("已检测到 \(n) 个 AI 任务，可手动启动。","\(n) AI task(s) detected. Start manually to keep your Mac awake.")
+        }
+        if !model.tracking { return L("手动启动后无需 AI 任务，按所选时限保持唤醒。","Start manually without an AI task, using the selected time limit.") }
+        if automatic {
+            if model.autoRequiresPower && model.power?.ac == false {
+                return L("自动守护需要接电。当前设置可手动启动。","Plug in for automatic mode, or start manually on battery.")
+            }
+            return autoLid && Authorization.installed
+                ? L("检测到任务时自动保持唤醒。请等到「可以合盖了」再合盖。","Protection starts with a task. Wait for the all-clear before closing the lid.")
+                : L("检测到 AI 任务时自动保持唤醒。请保持开盖。","AI tasks keep your Mac awake automatically. Keep the lid open.")
+        }
+        return L("等待 AI 任务。关闭跟踪可立即启动。","Start manually when a task is detected, or turn off tracking to start now.")
     }
     func option(_ icon:String,_ title:String,_ hint:String,_ value:Binding<Bool>) -> some View {
         Toggle(isOn:value) {
@@ -214,6 +242,7 @@ struct Controls: View {
                     model.keeper?.refreshLanguage()
                 }
                 Button(L("恢复推荐组合", "Restore recommended settings")) {
+                    automatic = true
                     model.lid = true
                     model.hours = 0
                     model.keeper?.unlimitedAC = true
@@ -230,7 +259,7 @@ struct Controls: View {
             VStack(alignment:.leading,spacing:9) {
                 HStack(spacing:6) {
                     Circle().fill(model.running && model.end != nil ? Brew.green : Color.orange).frame(width:7,height:7)
-                    Text(model.running ? (model.stopping ? L("正在结束", "Stopping") : model.end == nil ? L("准备中", "Starting") : L("唤醒中", "Awake")) : automatic ? L("自动守护", "Auto") : L("待机", "Idle"))
+                    Text(model.running ? (model.stopping ? L("正在结束", "Stopping") : model.end == nil ? L("准备中", "Starting") : (model.automaticSession ? L("自动守护中","Automatic") : L("手动守护中","Manual"))) : automatic ? L("自动守护", "Auto") : L("手动模式", "Manual"))
                     if let power = model.power {
                         Text("·")
                         Text(power.ac ? L("已接电", "Plugged in") : L("电池 ", "Battery ") + (power.percent.map{"\($0)%"} ?? L("供电", "power")))
@@ -267,6 +296,7 @@ struct Controls: View {
     }
     var choices:some View {
         VStack(spacing:13) {
+            Text(L("手动启动设置", "Manual settings")).font(.callout).foregroundStyle(.secondary).frame(maxWidth:.infinity,alignment:.leading)
             duration
             VStack(spacing:0) {
                 option("laptopcomputer",L("合盖后继续运行", "Keep awake with lid closed"),model.lid ? (Authorization.installed ? L("已授权，可在启动后合盖", "Authorized. Wait for the all-clear before closing.") : L("启动时需要管理员授权", "Requires administrator approval to start")) : L("合盖后 Mac 仍会睡眠", "Closing the lid puts your Mac to sleep"),$model.lid)
@@ -307,7 +337,7 @@ struct Controls: View {
                 Label(L("过热时自动停止，装包前请先结束运行", "Stops if too hot. Stop before packing your Mac."),systemImage:"shield").foregroundStyle(.secondary).font(.callout)
             }
             Button(action:model.perform) {
-                Label(model.running ? L("结束唤醒", "Stop") : model.scanning ? L("正在准备…", "Preparing…") : L("开始运行", "Start"),systemImage:model.running ? "stop.fill" : "cup.and.saucer.fill")
+                Label(model.running ? L("结束唤醒", "Stop") : model.scanning ? L("正在准备…", "Preparing…") : L("手动启动", "Start manually"),systemImage:model.running ? "stop.fill" : "cup.and.saucer.fill")
                     .font(.system(size:15,weight:.semibold)).frame(maxWidth:.infinity)
             }.buttonStyle(WakeButton(running:false)).disabled(model.stopping || model.scanning || blocked).padding(.top,14)
         }.padding(.horizontal,24).padding(.top,4).padding(.bottom,22).frame(width:464,height:577)

@@ -21,7 +21,7 @@ extension Keeper {
 struct Preferences: View {
     let keeper:Keeper
     @ObservedObject var journal = Journal.shared
-    @AppStorage("automatic") var automatic = false
+    @AppStorage("automatic") var automatic = true
     @AppStorage("autoLid") var autoLid = false
     @AppStorage("threshold") var threshold = 85
     @AppStorage("notify") var notify = false
@@ -198,7 +198,7 @@ struct ClientSettings: View {
                             NSWorkspace.shared.open(URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
                         }
                     }
-                    Text(L("允许辅助功能并保持对话窗口打开。按应用识别停止生成按钮，可能漏掉后台对话。自动守护需在设置中开启。","Allow Accessibility and keep the chat visible. Stop buttons indicate activity per app. Background chats may be missed. Enable automatic mode in Settings.")).foregroundStyle(.secondary)
+                    Text(L("允许辅助功能并保持对话窗口打开。按应用识别停止生成按钮，可能漏掉后台对话。自动守护可在设置中调整。","Allow Accessibility and keep the chat visible. Stop buttons indicate activity per app. Background chats may be missed. Manage automatic mode in Settings.")).foregroundStyle(.secondary)
                 }
                 if keeper.process != nil { Text(L("结束守护后可修改连接。","Stop protection to change connections.")) }
             }.formStyle(.grouped).scrollContentBackground(.hidden).tint(Brew.green).disabled(keeper.process != nil)

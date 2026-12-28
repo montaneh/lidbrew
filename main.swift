@@ -57,7 +57,9 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
     var completionPending = false
     var automaticBusy = false
     var seen = Set<String>()
-    var auto: Bool { UserDefaults.standard.bool(forKey:"automatic") }
+    var auto: Bool { UserDefaults.standard.object(forKey:"automatic") as? Bool ?? true }
+    var automaticSession = false
+    var detected:Int?
     var threshold: Int { UserDefaults.standard.integer(forKey:"threshold") }
     var tasks: Tasks?
     var reason: String?
@@ -99,7 +101,7 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
         _ = NotificationCenter.default.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification,
                                               object: nil, queue: .main) { [weak self] _ in self?.tick() }
         UNUserNotificationCenter.current().delegate = self
-        UserDefaults.standard.register(defaults:["threshold":85])
+        UserDefaults.standard.register(defaults:["threshold":85,"automatic":true])
         monitor.roots = [Claude.home.appendingPathComponent(".codex/sessions"),Claude.events]
         monitor.desktop.onRecord = { Journal.shared.add($0) }
         monitor.onRecord = { Journal.shared.add($0) }
@@ -130,7 +132,7 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
             watch.idleSince = nil
             watch.lastProgress = Date()
             seen = watch.identities
-            if watch.count == 0 { message = L("未发现 AI 任务。请先启动任务，或关闭跟踪。", "No AI tasks found. Start a task or turn off tracking."); tick(); return }
+            if watch.count == 0 { message = L("未检测到任务。想立即唤醒 Mac，请关闭「跟踪 AI 任务」。", "No tasks detected. Turn off Track AI tasks to start now."); tick(); return }
         }
         let seconds = hours * 3600
         do {
@@ -158,6 +160,7 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
                 process = try run("/usr/bin/caffeinate", ["-i", "-t", String(seconds), "-w", String(getpid())])
                 deadline = Date().addingTimeInterval(Double(seconds))
             }
+            automaticSession = automatic
             tasks = watch
         } catch { cleanup(); message = L("启动失败 · ", "Couldn’t start · ") + error.localizedDescription }
         tick()
@@ -165,6 +168,7 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
 
     func cleanup() {
         if let path = marker ?? openMarker { _ = rmdir(path) }
+        automaticSession = false
         tasks = nil
         fallback = false
         reason = nil
@@ -193,12 +197,15 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
             let name = key.lowercased()
             return name.contains("tdie") || name.contains("cpu") || name.contains("gpu") || name.contains("soc")
         }.values.max()
-        if process == nil && auto && !automaticBusy && !quitting && panel?.model.scanning != true && NSApp.modalWindow == nil {
+        if process == nil && (auto || tracking) && !automaticBusy && !quitting && panel?.model.scanning != true && NSApp.modalWindow == nil {
             do {
                 _ = try monitor.finished(at:Date())
+                detected = monitor.count
                 let current = monitor.identities
                 let fresh = !current.subtracting(seen).isEmpty
-                if fresh && unlimitedAC && Power.current()?.ac != true {
+                if !auto {
+                    seen = []
+                } else if fresh && unlimitedAC && Power.current()?.ac != true {
                     message = L("检测到 AI 任务 · 自动守护需要接电", "AI task detected · Plug in for automatic mode")
                 } else if fresh {
                     seen = current
@@ -211,7 +218,7 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
                     seen = current
                     if current.isEmpty && message.contains(L("自动守护需要接电", "Plug in for automatic mode")) { message = L("待机 · 自动守护", "Idle · Automatic mode") }
                 }
-            } catch { message = L("无法读取 AI 任务，已暂停自动启动", "Can’t read AI tasks. Automatic start paused.") }
+            } catch { detected = nil; message = L("无法读取 AI 任务，请检查跟踪设置", "Cannot read AI tasks. Check tracking settings.") }
         }
         if let p = process, !p.isRunning {
             let warning = marker != nil && disabled() != false
@@ -283,6 +290,7 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
             message += watch.count > 0 ? L(" · 跟踪 \(watch.count) 个任务", " · Tasks: \(watch.count)") : L(" · 任务结束，等待 1 分钟", " · Tasks ended · Waiting 1 min")
         }
         if fallback { message += L(" · 跟踪中断，按时限结束", " · Tracking lost · Timer active") }
+        if process != nil || (!auto && !tracking) { detected = nil }
         let active = process != nil
         stopItem.isEnabled = active && !stopping
         stopItem.isHidden = !active

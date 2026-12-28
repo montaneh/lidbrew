@@ -10,6 +10,10 @@ let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().u
 try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:true)
 defer { try? FileManager.default.removeItem(at:dir) }
 let keeper = Keeper()
+precondition(keeper.auto)
+UserDefaults.standard.set(false,forKey:"automatic")
+defer {UserDefaults.standard.removeObject(forKey:"automatic")}
+precondition(!keeper.auto)
 keeper.unlimitedAC = false
 keeper.monitor.roots = [dir]
 var calls = 0
@@ -20,6 +24,18 @@ func emit(_ event:String) throws {
 }
 precondition(disabled() == false)
 precondition(!UserDefaults.standard.bool(forKey:"autoLid"))
+try emit("UserPromptSubmit")
+keeper.tick()
+precondition(keeper.process == nil && keeper.detected == 1)
+keeper.start(hours:1,lid:false)
+precondition(keeper.process != nil && !keeper.automaticSession)
+keeper.stop()
+keeper.process?.waitUntilExit()
+keeper.tick()
+try emit("Stop")
+keeper.tick()
+UserDefaults.standard.removeObject(forKey:"automatic")
+precondition(keeper.auto)
 for lid in [false,true] {
     keeper.lidSensor = { lid }
     try emit("UserPromptSubmit")
@@ -48,4 +64,4 @@ precondition(syntax.terminationStatus == 0)
 print("Auto-start, open/closed finish, manual stop and helper syntax passed")
 SWIFT
 swiftc -target "$(uname -m)-apple-macosx14.0" Panel.swift Confirmation.swift Protection.swift Clients.swift Temperature.swift Integration.swift Authorization.swift Settings.swift build/integration/main.swift build/Guard.swift -o build/integration/flow
-build/integration/flow -automatic YES -autoLid NO -threshold 95
+build/integration/flow -autoLid NO -threshold 95

@@ -49,16 +49,18 @@ The build produces a locally signed, unnotarized app at `build/LidBrew.app`. You
 
 ## First run
 
-**Prefer to start LidBrew first?** Enable Automatic mode in Settings and leave the menu bar app running. Closed-lid use needs separate authorization and the automatic closed-lid toggle. Open **Settings & History → Apps** to choose sources.
+**Prefer to start LidBrew first?** Automatic mode is on by default. Keep the menu bar app running. Closed-lid use needs separate authorization and the automatic closed-lid toggle. Open **Settings & History → Apps** to choose sources.
 
 - **Antigravity** — Connect, then restart the client. LidBrew registers [hooks](https://antigravity.google/docs/hooks/?tab=ide) in `~/.gemini/config/hooks.json` and stores only conversation IDs, event types and times. Disconnect before moving or uninstalling LidBrew.
 - **Grok Bot, Gemini and Doubao for Mac (experimental)** — Enable each app and grant LidBrew Accessibility access. Keep the chat visible. LidBrew checks control structure and button metadata without reading input values or capturing screenshots. Each app counts as one task at most. Switching chats, hiding windows, locking the screen or UI changes can cause missed activity. Verify detection before closing the lid. Use a timer for critical work.
 
 Three consecutive idle or exited samples end desktop tracking. If an enabled app is unreadable, LidBrew restores sleep settings without explicitly requesting sleep when protection ends. A persistent stop button alone does not reset the 30-minute inactivity safeguard in Unlimited mode.
 
+**Manual start** — To choose your own time limit, disable automatic mode in Settings. Turn off **Track AI tasks** to start without an active task.
+
 1. **Start an AI task.** LidBrew detects local Codex sessions directly. For Claude Code, open **Settings & History → Settings → Permissions & connections**, click **Connect**, restart Claude Code and start a new task.
 2. **Open LidBrew.** For a first run, plug in your MacBook and keep the defaults. Choose **Unlimited** with **Keep awake with lid closed**, **Track AI tasks** and **Power adapter only** on.
-3. **Click Start.** Review the power and stop conditions. Closed-lid operation requires administrator approval.
+3. **Click Start manually.** Review the power and stop conditions. Closed-lid operation requires administrator approval.
 4. **Wait for “Safe to close the lid.”** Check the number of tracked tasks. Lock your screen with <kbd>Control</kbd> + <kbd>Command</kbd> + <kbd>Q</kbd>, then close the lid.
 
 Closing the window leaves LidBrew running in the menu bar. Click its icon to check your session, reopen the window or stop. **Stopping LidBrew doesn't cancel an AI task**, but local work may pause if your Mac sleeps.
@@ -75,7 +77,7 @@ Closing the window leaves LidBrew running in the menu bar. Click its icon to che
 
 ## Automatic mode
 
-Open **Settings & History** and enable **Keep awake automatically when AI tasks start**. Leave LidBrew running so it can detect active sessions and new tasks.
+To use manual mode only, disable **Keep awake automatically when AI tasks start** under **Settings & History**. Leave LidBrew running so it can detect active sessions and new tasks.
 
 By default, automatic mode prevents idle sleep with the lid open. For closed-lid use, set up **One-time lid authorization** under **Permissions & connections**, then enable **Allow closed-lid use in automatic mode**.
 
@@ -89,7 +91,7 @@ Automatic mode uses the power preference for **Unlimited**. On launch, Unlimited
 
 ## FAQ
 
-### Why is Start dimmed?
+### Why is Start manually dimmed?
 
 Check the power status at the top of the window. If your Mac is on battery, plug it in or turn off **Power adapter only**.
 
