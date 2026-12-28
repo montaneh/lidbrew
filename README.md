@@ -56,7 +56,7 @@ The build produces a locally signed, unnotarized app at `build/LidBrew.app`. You
 
 Three consecutive idle or exited samples end desktop tracking. If an enabled app is unreadable, LidBrew restores sleep settings without explicitly requesting sleep when protection ends. A persistent stop button alone does not reset the 30-minute inactivity safeguard in Unlimited mode.
 
-**Manual start** — To choose your own time limit, disable automatic mode in Settings. Turn off **Track AI tasks** to start without an active task.
+**Manual start** — Choose **Manual** on the main screen to set a time limit. Choose **Automatic** to return to the default. Switching modes during a session takes effect when the session ends. Turn off **Track AI tasks** to start without an active task.
 
 1. **Start an AI task.** LidBrew detects local Codex sessions directly. For Claude Code, open **Settings & History → Settings → Permissions & connections**, click **Connect**, restart Claude Code and start a new task.
 2. **Open LidBrew.** For a first run, plug in your MacBook and keep the defaults. Choose **Unlimited** with **Keep awake with lid closed**, **Track AI tasks** and **Power adapter only** on.
