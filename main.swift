@@ -35,6 +35,52 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
         sleep.waitUntilExit()
         return sleep.terminationStatus == 0
     }
+    var requestDisplaySleep: () throws -> Bool = {
+        let command = try run("/usr/bin/pmset", ["displaysleepnow"])
+        command.waitUntilExit()
+        return command.terminationStatus == 0
+    }
+    var sleepAllowed = { disabled() == false }
+    private var manualSleepUntil: Date?
+    private var sleepItem = NSMenuItem()
+    var powerError: (String) -> Void = { title in
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.runModal()
+    }
+
+    @objc func displaySleepNow() {
+        guard (try? requestDisplaySleep()) == true else {
+            powerError(L("无法关闭显示器，守护设置未变。","Could not turn off the display. Protection is unchanged."))
+            return
+        }
+    }
+
+    @objc func sleepNow() {
+        guard !stopping, !quitting, panel?.model.scanning != true,
+              process == nil || deadline != nil else { return }
+        completionPending = false
+        if process != nil {
+            manualSleepUntil = Date().addingTimeInterval(15)
+            releaseWake()
+        } else {
+            submitManualSleep()
+        }
+    }
+
+    private func submitManualSleep() {
+        guard sleepAllowed() else {
+            powerError(L("无法确认系统已允许睡眠，未请求睡眠。","Could not verify sleep settings. Sleep was not requested."))
+            return
+        }
+        seen = monitor.identities
+        guard (try? requestSleep()) == true else {
+            powerError(L("Mac 未接受睡眠请求，请检查系统睡眠设置。","Sleep request failed. Check system sleep settings."))
+            return
+        }
+        message = L("已请求睡眠","Sleep requested")
+    }
+
     var panel: Panel?
     @objc func presentPanel() {
         if panel == nil { panel = Panel(self) }
@@ -88,6 +134,8 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
             switch entry.action {
             case #selector(presentPanel): entry.title = L("打开控制窗口","Open LidBrew")
             case #selector(showSettings): entry.title = L("设置与任务历史…","Settings & History…")
+            case #selector(displaySleepNow): entry.title = L("立即熄屏","Turn Display Off Now")
+            case #selector(sleepNow): entry.title = L("立即睡眠","Sleep Now")
             case #selector(stop): entry.title = L("结束并恢复睡眠设置","Stop and restore sleep settings")
             case #selector(NSApplication.terminate(_:)): entry.title = L("退出 LidBrew","Quit LidBrew")
             default: break
@@ -110,6 +158,13 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
         menu.addItem(status)
         menu.addItem(withTitle: L("打开控制窗口", "Open LidBrew"), action: #selector(presentPanel), keyEquivalent: "").target = self
         menu.addItem(withTitle:L("设置与任务历史…", "Settings & History…"),action:#selector(showSettings),keyEquivalent:",").target = self
+        menu.addItem(.separator())
+        let displayItem = menu.addItem(withTitle:L("立即熄屏","Turn Display Off Now"),action:#selector(displaySleepNow),keyEquivalent:"")
+        displayItem.target = self
+        displayItem.image = NSImage(systemSymbolName:"display",accessibilityDescription:nil)
+        sleepItem = menu.addItem(withTitle:L("立即睡眠","Sleep Now"),action:#selector(sleepNow),keyEquivalent:"")
+        sleepItem.target = self
+        sleepItem.image = NSImage(systemSymbolName:"moon.fill",accessibilityDescription:nil)
         menu.addItem(.separator())
         stopItem = menu.addItem(withTitle: L("结束并恢复睡眠设置", "Stop and restore sleep settings"), action: #selector(stop), keyEquivalent: "s")
         stopItem.target = self
@@ -180,6 +235,7 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
     }
 
     @objc func stop() {
+        manualSleepUntil = nil
         completionPending = false
         releaseWake()
     }
@@ -226,8 +282,13 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
             if !warning, let reason { message = L("已结束 · ", "Stopped · ") + reason }
             let completed = completionPending && !quitting && p.terminationStatus == 0 && !warning && deadline != nil
             completionPending = false
+            let requested = manualSleepUntil
+            manualSleepUntil = nil
             cleanup()
-            if completed {
+            if let limit = requested, !quitting, !warning {
+                if Date() <= limit { submitManualSleep() }
+                else { powerError(L("恢复睡眠设置耗时过长，请重新选择立即睡眠。","Restoring sleep took too long. Choose Sleep Now again.")) }
+            } else if completed {
                 do {
                     let restored = disabled() == false
                     let stillDone = try monitor.finished(at:Date())
@@ -292,6 +353,8 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
         if fallback { message += L(" · 跟踪中断，按时限结束", " · Tracking lost · Timer active") }
         if process != nil || (!auto && !tracking) { detected = nil }
         let active = process != nil
+        sleepItem.isEnabled = !stopping && (!active || deadline != nil) && panel?.model.scanning != true
+        sleepItem.toolTip = L("结束守护并让 Mac 睡眠，本地任务可能暂停。","Stop protection and sleep. Local tasks may pause.")
         stopItem.isEnabled = active && !stopping
         stopItem.isHidden = !active
         status.title = message

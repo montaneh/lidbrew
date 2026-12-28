@@ -239,6 +239,14 @@ struct Controls: View {
                 Image(systemName:"slider.horizontal.3").frame(width:32,height:32).soft(16)
             }.buttonStyle(.plain).keyboardShortcut(",").help(L("设置与任务历史", "Settings & History")).accessibilityLabel(L("设置与任务历史", "Settings & History"))
             Menu {
+                Button { model.keeper?.displaySleepNow() } label: {
+                    Label(L("立即熄屏","Turn Display Off Now"),systemImage:"display")
+                }
+                Button { model.keeper?.sleepNow() } label: {
+                    Label(L("立即睡眠","Sleep Now"),systemImage:"moon.fill")
+                }.disabled(model.stopping || model.scanning || (model.running && model.end == nil))
+                 .help(L("结束守护并让 Mac 睡眠，本地任务可能暂停。","Stop protection and sleep. Local tasks may pause."))
+                Divider()
                 Button(L("设置与任务历史…", "Settings & History…")) { model.keeper?.showSettings() }
                 Button(language == "zh-Hans" || AppLanguage.code == "zh-Hans" ? "English" : "简体中文") {
                     language = AppLanguage.code == "zh-Hans" ? "en" : "zh-Hans"

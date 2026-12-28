@@ -91,6 +91,13 @@ Automatic mode uses the power preference for **Unlimited**. On launch, Unlimited
 - **Notifications** — Turn on **Notify when a task ends** and grant notification permission in macOS.
 - **History** — See the last 100 tracked tasks, including source, outcome, start and end times, and duration.
 
+## Power shortcuts
+
+Click the LidBrew menu bar icon or open **…** in the main window.
+
+- **Turn Display Off Now** turns off the display and leaves existing protection unchanged. Without protection, normal sleep settings still apply.
+- **Sleep Now** ends protection, verifies that system sleep is allowed and requests sleep without waiting for tasks to finish. Local tasks may pause.
+
 ## FAQ
 
 ### Why are all three desktop apps unavailable?

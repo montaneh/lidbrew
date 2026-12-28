@@ -66,6 +66,39 @@ keeper.process?.waitUntilExit()
 keeper.tick()
 keeper.tick()
 precondition(keeper.process == nil && calls == 1)
+var displayCalls = 0
+var powerErrors = 0
+keeper.requestDisplaySleep = { displayCalls += 1; return true }
+keeper.powerError = { _ in powerErrors += 1 }
+keeper.displaySleepNow()
+precondition(displayCalls == 1 && keeper.process == nil && calls == 1)
+keeper.sleepAllowed = { false }
+keeper.sleepNow()
+precondition(calls == 1 && powerErrors == 1)
+keeper.sleepAllowed = { true }
+keeper.sleepNow()
+precondition(calls == 2)
+keeper.start(hours:1,lid:false)
+let guardedProcess = keeper.process
+precondition(guardedProcess?.isRunning == true)
+keeper.displaySleepNow()
+precondition(displayCalls == 2 && keeper.process === guardedProcess && guardedProcess?.isRunning == true)
+keeper.requestSleep = {
+    precondition(keeper.process == nil && guardedProcess?.isRunning == false)
+    calls += 1
+    return true
+}
+keeper.sleepNow()
+guardedProcess?.waitUntilExit()
+keeper.tick()
+keeper.tick()
+precondition(keeper.process == nil && calls == 3)
+keeper.requestDisplaySleep = { false }
+keeper.requestSleep = { false }
+keeper.displaySleepNow()
+keeper.sleepNow()
+precondition(powerErrors == 3)
+print("Display-only, manual sleep, cleanup ordering and failure checks passed")
 try Authorization.program.write(to:dir.appendingPathComponent("guard"),atomically:true,encoding:.utf8)
 let syntax = try run("/bin/bash",["-n",dir.appendingPathComponent("guard").path])
 syntax.waitUntilExit()
