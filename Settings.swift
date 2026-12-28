@@ -41,8 +41,9 @@ struct Preferences: View {
                 Spacer()
                 Picker(L("页面", "View"),selection:$tab) {
                     Text(L("设置", "Settings")).tag(0)
+                    Text(L("客户端","Apps")).tag(2)
                     Text(L("任务历史", "History")).tag(1)
-                }.labelsHidden().pickerStyle(.segmented).frame(width:195)
+                }.labelsHidden().pickerStyle(.segmented).frame(width:264)
             }.padding(.horizontal,22)
             if tab == 0 {
                 HStack {
@@ -58,7 +59,7 @@ struct Preferences: View {
                     Section(L("自动守护", "Automatic mode")) {
                         Toggle(L("AI 任务开始时自动保持唤醒", "Keep awake automatically when AI tasks start"),isOn:$automatic)
                         Toggle(L("自动守护时允许合盖", "Allow closed-lid use in automatic mode"),isOn:$autoLid).disabled(!installed || !automatic)
-                        Text(!automatic ? L("运行期间自动检测 Codex 和已连接的 Claude Code 任务。", "Detect Codex and connected Claude Code tasks while LidBrew is running.") : !installed ? L("目前仅支持开盖。请先在下方完成合盖授权。", "Open lid only. Set up one-time authorization below first.") : L("使用不限时模式的供电设置。任务结束 1 分钟后恢复睡眠。", "Uses unlimited power settings. Sleep settings return one minute after tasks finish.")).font(.callout).foregroundStyle(.secondary)
+                        Text(!automatic ? L("运行期间自动检测 Codex 和已接入的 AI 任务。", "Detect Codex and connected AI tasks while LidBrew is running.") : !installed ? L("目前仅支持开盖。请先在下方完成合盖授权。", "Open lid only. Set up one-time authorization below first.") : L("使用不限时模式的供电设置。任务结束 1 分钟后恢复睡眠。", "Uses unlimited power settings. Sleep settings return one minute after tasks finish.")).font(.callout).foregroundStyle(.secondary)
                     }
                     Section(L("温度与通知", "Temperature & notifications")) {
                         TimelineView(.periodic(from:Date(),by:3)) { _ in
@@ -99,6 +100,8 @@ struct Preferences: View {
                 }.formStyle(.grouped).scrollContentBackground(.hidden).tint(Brew.green)
                 .disabled(pending)
                 if !feedback.isEmpty { Text(feedback).font(.callout).foregroundStyle(.secondary) }
+            } else if tab == 2 {
+                ClientSettings(keeper:keeper,monitor:keeper.monitor.desktop)
             } else {
                 if journal.rows.isEmpty {
                     Spacer()
@@ -144,6 +147,61 @@ struct Preferences: View {
             }
         } message: {
             Text(installed ? L("移除专用程序和 sudoers 规则，关闭自动合盖。", "Remove the helper and sudoers rule and turn off automatic closed-lid use.") : L("需管理员确认。安装专用守护程序和当前账户的 sudoers 规则。此账户下的程序可免密调用该守护程序控制防睡眠，不授予通用管理员权限。可以在这里撤销。", "Requires administrator approval. Installs a helper and a sudoers rule for this account. Other apps under this account can run the helper without a password to control sleep. This does not grant general administrator access. Revoke it here at any time."))
+        }
+    }
+}
+
+struct ClientSettings: View {
+    let keeper:Keeper
+    @ObservedObject var monitor:DesktopMonitor
+    @AppStorage("antigravity") var connected = false
+    @State var note = ""
+    func status(_ client:DesktopClient) -> String {
+        if !client.enabled { return L("未开启","Off") }
+        switch monitor.states[client] {
+        case .busy: return L("生成中","Generating")
+        case .idle: return L("未检测到生成","No generation detected")
+        case .closed: return L("未运行","Not running")
+        case .unavailable: return L("无法识别，请检查权限和聊天窗口","Check access and chat window")
+        case nil: return L("检测中…","Checking…")
+        }
+    }
+    var body:some View {
+        TimelineView(.periodic(from:.now,by:2)) { _ in
+            Form {
+                Section(L("任务事件","Task events")) {
+                    LabeledContent("Codex",value:L("内置","Built in"))
+                    LabeledContent("Antigravity") {
+                        Button(connected ? L("断开","Disconnect") : L("连接","Connect")) {
+                            do {
+                                try Antigravity.update(!connected)
+                                connected.toggle()
+                                note = L("请重启 Antigravity 后再发起任务。","Restart Antigravity before your next task.")
+                            } catch { note = L("无法更新配置，请检查文件格式和权限。","Check file format and permissions.") }
+                        }
+                    }
+                    Text(L("连接会更新 ~/.gemini/config/hooks.json。Claude Code 请在「设置」中连接。","Updates ~/.gemini/config/hooks.json. Connect Claude Code in Settings.")).foregroundStyle(.secondary)
+                    if !note.isEmpty { Text(note) }
+                }
+                Section(L("桌面应用 · 实验功能","Desktop apps · Experimental")) {
+                    ForEach(DesktopClient.allCases,id:\.rawValue) { client in
+                        Toggle(isOn:Binding(get:{ client.enabled },set:{ UserDefaults.standard.set($0,forKey:client.key); monitor.poll() })) {
+                            VStack(alignment:.leading) {
+                                Text(client.title)
+                                Text(status(client)).font(.caption).foregroundStyle(.secondary)
+                            }
+                        }.toggleStyle(.switch)
+                    }
+                    if !AXIsProcessTrusted() {
+                        Button(L("打开辅助功能设置","Open Accessibility settings")) {
+                            AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String:true] as CFDictionary)
+                            NSWorkspace.shared.open(URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+                        }
+                    }
+                    Text(L("允许辅助功能并保持对话窗口打开。按应用识别停止生成按钮，可能漏掉后台对话。自动守护需在设置中开启。","Allow Accessibility and keep the chat visible. Stop buttons indicate activity per app. Background chats may be missed. Enable automatic mode in Settings.")).foregroundStyle(.secondary)
+                }
+                if keeper.process != nil { Text(L("结束守护后可修改连接。","Stop protection to change connections.")) }
+            }.formStyle(.grouped).scrollContentBackground(.hidden).tint(Brew.green).disabled(keeper.process != nil)
         }
     }
 }

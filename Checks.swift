@@ -105,6 +105,39 @@ import Foundation
         let removed = try String(contentsOf:settings,encoding:.utf8)
         precondition(removed.contains("existing") && removed.contains("other") && !removed.contains("--lidbrew-event"))
         print("Mixed sessions, hook privacy, settings and 36 sleep decisions passed")
+        let configURL = dir.appendingPathComponent("hooks.json")
+        try Data(#"{"other":{"keep":true}}"#.utf8).write(to:configURL)
+        try Antigravity.update(true,at:configURL)
+        try Antigravity.update(true,at:configURL)
+        let connected = try String(contentsOf:configURL,encoding:.utf8)
+        precondition(Antigravity.phases.allSatisfy { connected.contains($0) })
+        try Antigravity.update(false,at:configURL)
+        let cleaned = try String(contentsOf:configURL,encoding:.utf8)
+        precondition(cleaned.contains("other") && !cleaned.contains(Antigravity.key))
+        let ag = Tasks(), agID = UUID().uuidString
+        ag.roots = [dir.appendingPathComponent("ag")]
+        func emitHook(_ phase:String) throws {
+            try Antigravity.receive(JSONSerialization.data(withJSONObject:["conversationId":agID,"hookEventName":phase,"prompt":"private prompt"]),at:ag.roots[0])
+            _ = try ag.finished(at:Date())
+        }
+        try emitHook("PreInvocation")
+        let originalIDs = ag.identities
+        try emitHook("PostInvocation")
+        try emitHook("PreInvocation")
+        precondition(ag.count == 1 && ag.identities == originalIDs)
+        let agSaved = try String(contentsOf:ag.sessions[0].url,encoding:.utf8)
+        precondition(!agSaved.contains("private prompt"))
+        try emitHook("Stop")
+        precondition(ag.count == 0)
+        precondition(Signal.isStop("停止生成") && Signal.isStop("Stop response") && !Signal.isStop("取消置顶") && !Signal.isStop("Stop sharing"))
+        var activity = DesktopActivity()
+        for signal:Signal in [.busy,.idle,.idle,.unavailable,.idle,.idle] {
+            precondition(activity.update(signal,now:start,source:"Gemini") == nil)
+        }
+        ag.desktop.activities[.gemini] = activity
+        precondition(ag.count == 1 && ag.desktop.pending)
+        precondition(activity.update(.idle,now:start,source:"Gemini") != nil)
+        print("Antigravity and desktop signal checks passed")
         print("Protection checks passed")
         if CommandLine.arguments.contains("--live") {
             let live = Tasks()

@@ -12,7 +12,7 @@
   <a href="#install">Install</a> · <a href="#first-run">First run</a> · <a href="#automatic-mode">Automatic mode</a> · <a href="#faq">FAQ</a>
 </p>
 
-**LidBrew is a macOS menu bar app that keeps your MacBook awake while Codex and Claude Code work, even with the lid closed.**
+**LidBrew is a macOS menu bar app that keeps your MacBook awake while your AI agents work, even with the lid closed.**
 
 Say you ask Codex to refactor some code and Claude Code to run a test suite before bed. Will they need 20 minutes or three hours? Choose **Unlimited** and turn on **Track AI tasks**. LidBrew watches both sessions so you don't have to guess.
 
@@ -48,6 +48,13 @@ The build produces a locally signed, unnotarized app at `build/LidBrew.app`. You
 **Language** follows your system by default. Use the **…** menu to switch between English and Simplified Chinese, or go to **Settings & History → Settings → Language · 语言** to return to **System**. No restart is required.
 
 ## First run
+
+**Prefer to start LidBrew first?** Enable Automatic mode in Settings and leave the menu bar app running. Closed-lid use needs separate authorization and the automatic closed-lid toggle. Open **Settings & History → Apps** to choose sources.
+
+- **Antigravity** — Connect, then restart the client. LidBrew registers [hooks](https://antigravity.google/docs/hooks/?tab=ide) in `~/.gemini/config/hooks.json` and stores only conversation IDs, event types and times. Disconnect before moving or uninstalling LidBrew.
+- **Grok Bot, Gemini and Doubao for Mac (experimental)** — Enable each app and grant LidBrew Accessibility access. Keep the chat visible. LidBrew checks control structure and button metadata without reading input values or capturing screenshots. Each app counts as one task at most. Switching chats, hiding windows, locking the screen or UI changes can cause missed activity. Verify detection before closing the lid. Use a timer for critical work.
+
+Three consecutive idle or exited samples end desktop tracking. If an enabled app is unreadable, LidBrew restores sleep settings without explicitly requesting sleep when protection ends. A persistent stop button alone does not reset the 30-minute inactivity safeguard in Unlimited mode.
 
 1. **Start an AI task.** LidBrew detects local Codex sessions directly. For Claude Code, open **Settings & History → Settings → Permissions & connections**, click **Connect**, restart Claude Code and start a new task.
 2. **Open LidBrew.** For a first run, plug in your MacBook and keep the defaults. Choose **Unlimited** with **Keep awake with lid closed**, **Track AI tasks** and **Power adapter only** on.
@@ -92,7 +99,7 @@ Make sure your agent is actively working. An open chat window alone doesn't coun
 
 ### What could tracking miss?
 
-LidBrew relies on local Codex logs and connected Claude Code events. Other clients, remote tasks and detached processes may be invisible. **Check the task count before closing the lid.** If other local work must keep running, consider a fixed timer with tracking off. Keeping your Mac awake cannot prevent network outages, service timeouts or pauses for human input.
+Tracking depends on local events or visible controls in supported apps. Other clients, remote tasks and detached processes may be invisible. **Check the task count before closing the lid.** If other local work must keep running, consider a fixed timer with tracking off. Keeping your Mac awake cannot prevent network outages, service timeouts or pauses for human input.
 
 ### Does Unlimited mean forever?
 
@@ -147,7 +154,7 @@ Run these commands from the repository root.
 
 ```sh
 ./build.sh
-swiftc Protection.swift Integration.swift Checks.swift -o build/checks
+swiftc Protection.swift Clients.swift Integration.swift Checks.swift -o build/checks
 build/checks
 bash test.sh
 bash integration-test.sh

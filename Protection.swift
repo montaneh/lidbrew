@@ -32,6 +32,7 @@ func risk(_ thermal: ProcessInfo.ThermalState, _ power: Power?, _ requireAC: Boo
 
 struct Session {
     let url: URL
+    var source:String { url.lastPathComponent.hasPrefix("antigravity-") ? "Antigravity" : url.lastPathComponent.hasPrefix("claude-") ? "Claude Code" : "Codex" }
     var progressEvents = 0
     var offset: UInt64 = 0
     var began = [String:Date]()
@@ -75,11 +76,11 @@ struct Session {
                     ?? (event["timestamp"] as? String).flatMap { Self.format.date(from:$0) } ?? Date()
                 switch kind {
                 case "task_started":
-                    active.insert(turn)
+                    guard active.insert(turn).inserted else { continue }
                     began[turn] = date
                 case "task_complete", "turn_aborted":
                     if active.remove(turn) != nil, let start = began.removeValue(forKey:turn) {
-                        completed.append(Record(source:url.lastPathComponent.hasPrefix("claude-") ? "Claude Code" : "Codex",start:start,end:date,result:kind == "task_complete" ? "任务完成" : "任务中止"))
+                        completed.append(Record(source:source,start:start,end:date,result:kind == "task_complete" ? "任务完成" : "任务中止"))
                     }
                 default: break
                 }
@@ -90,19 +91,20 @@ struct Session {
 }
 
 final class Tasks {
+    let desktop = DesktopMonitor()
     var sessions: [Session] = []
     var lastProgress = Date()
     func stalled(at now: Date) -> Bool {
         count > 0 && now.timeIntervalSince(lastProgress) >= 1800
     }
     var idleSince: Date?
-    var count: Int { sessions.reduce(0) { $0 + $1.active.count } }
+    var count: Int { sessions.reduce(desktop.active.count) { $0 + $1.active.count } }
     var roots = [URL]()
     var onRecord: ((Record)->Void)?
     private var observed = Date()
     private var initial = true
     var identities: Set<String> {
-        Set(sessions.flatMap { session in session.active.map { session.url.lastPathComponent + $0 + String(session.began[$0]?.timeIntervalSince1970 ?? 0) } })
+        desktop.identities.union(sessions.flatMap { session in session.active.map { session.url.lastPathComponent + $0 + String(session.began[$0]?.timeIntervalSince1970 ?? 0) } })
     }
     func scan(root:URL) {
         roots = [root]
@@ -114,7 +116,7 @@ final class Tasks {
         for root in roots where fm.fileExists(atPath:root.path) {
             var failed = false
             guard let files = fm.enumerator(at:root,includingPropertiesForKeys:[.contentModificationDateKey],options:[.skipsHiddenFiles],errorHandler:{ _,_ in failed = true; return false }) else { throw CocoaError(.fileReadUnknown) }
-            for case let url as URL in files where url.pathExtension == "jsonl" && (url.lastPathComponent.hasPrefix("rollout-") || url.lastPathComponent.hasPrefix("claude-")) && !known.contains(url) {
+            for case let url as URL in files where url.pathExtension == "jsonl" && (url.lastPathComponent.hasPrefix("rollout-") || url.lastPathComponent.hasPrefix("antigravity-") || url.lastPathComponent.hasPrefix("claude-")) && !known.contains(url) {
                 guard let modified = try url.resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate,
                       modified.timeIntervalSinceNow > -86400 else { continue }
                 sessions.append(Session(url:url))
@@ -133,6 +135,7 @@ final class Tasks {
             sessions[index].completed.removeAll()
         }
         initial = false
+        if let latest = desktop.activities.values.compactMap(\.started).max() { lastProgress = max(lastProgress,latest) }
         if count > 0 || sessions.contains(where:{ $0.pending }) { idleSince = nil; return false }
         if idleSince == nil { idleSince = now }
         return now.timeIntervalSince(idleSince!) >= 60

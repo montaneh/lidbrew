@@ -101,6 +101,7 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
         UNUserNotificationCenter.current().delegate = self
         UserDefaults.standard.register(defaults:["threshold":85])
         monitor.roots = [Claude.home.appendingPathComponent(".codex/sessions"),Claude.events]
+        monitor.desktop.onRecord = { Journal.shared.add($0) }
         monitor.onRecord = { Journal.shared.add($0) }
         menu.autoenablesItems = false
         status.isEnabled = false
@@ -187,6 +188,7 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
     }
 
     func tick() {
+        monitor.desktop.poll()
         temperature = sensors.readings().filter { key,_ in
             let name = key.lowercased()
             return name.contains("tdie") || name.contains("cpu") || name.contains("gpu") || name.contains("soc")
@@ -222,7 +224,7 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
                 do {
                     let restored = disabled() == false
                     let stillDone = try monitor.finished(at:Date())
-                    if CompletionPolicy.sleep(completed:stillDone,restored:restored,active:monitor.count,closed:lidSensor()) {
+                    if CompletionPolicy.sleep(completed:stillDone && monitor.desktop.canConfirmIdle,restored:restored,active:monitor.count,closed:lidSensor()) {
                         message = try requestSleep() ? L("已结束 · 已请求合盖睡眠", "Stopped · Sleep requested with lid closed") : L("已恢复设置，睡眠请求失败", "Sleep settings restored, but the sleep request failed.")
                     } else if monitor.count > 0 {
                         seen = []
@@ -304,6 +306,11 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
     }
 }
 
+if CommandLine.arguments.dropFirst().first == "--lidbrew-antigravity" {
+    try? Antigravity.receive(FileHandle.standardInput.readDataToEndOfFile(),at:Claude.events)
+    print("{}")
+    exit(0)
+}
 if CommandLine.arguments.dropFirst().first == "--lidbrew-event" {
     try? Claude.receive(FileHandle.standardInput.readDataToEndOfFile(),at:Claude.events)
     exit(0)

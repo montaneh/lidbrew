@@ -14,6 +14,7 @@ final class Display: ObservableObject {
     @Published var plugged = true
     @Published var note = ""
     @Published var end: Date?
+    @Published var clients = ""
     @Published var count: Int?
     @Published var grace: Date?
     @Published var fallback = false
@@ -29,6 +30,7 @@ final class Display: ObservableObject {
         tracking = app.tracking
         plugged = (running ? app.unlimited : unlimited) ? app.unlimitedAC : app.timedAC
         count = app.tasks?.count
+        clients = Set(app.monitor.sessions.filter { !$0.active.isEmpty }.map(\.source) + app.monitor.desktop.active.map(\.title)).sorted().joined(separator:" · ")
         grace = app.tasks?.idleSince?.addingTimeInterval(60)
         fallback = app.fallback
         now = Date()
@@ -283,6 +285,7 @@ struct Controls: View {
                 Text(L("合盖时请求睡眠，开盖时恢复正常设置。", "Your Mac will sleep only if the lid is closed."))
             } else if let n = model.count {
                 Text(L("正在跟踪 \(n) 个 AI 任务", "Active AI tasks: \(n)")).font(.title)
+                if !model.clients.isEmpty { Text(model.clients).font(.callout).foregroundStyle(.secondary).lineLimit(2) }
                 Text(L("全部结束 1 分钟后，合盖睡眠，开盖恢复设置。", "One minute after all tasks finish, your Mac will sleep if the lid is closed."))
             } else {
                 Text(model.fallback ? L("跟踪中断，按时限结束", "Tracking lost · Stops at the time limit") : model.unlimited ? L("手动结束", "Stop manually") : L("按时限结束", "Stops at the time limit")).font(.title)

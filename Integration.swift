@@ -15,9 +15,12 @@ enum Claude {
         guard let json = try JSONSerialization.jsonObject(with:data) as? [String:Any],
               let id = json["session_id"] as? String, UUID(uuidString:id) != nil,
               let kind = json["hook_event_name"] as? String, kinds.contains(kind) else { return }
-        try FileManager.default.createDirectory(at:root,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])
-        let url = root.appendingPathComponent("claude-\(id).jsonl")
         let type = kind == "UserPromptSubmit" ? "task_started" : kind == "PostToolUse" ? "function_call_output" : kind == "Stop" ? "task_complete" : "turn_aborted"
+        try append(id:id,source:"claude",type:type,at:root)
+    }
+    static func append(id:String,source:String,type:String,at root:URL) throws {
+        try FileManager.default.createDirectory(at:root,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])
+        let url = root.appendingPathComponent("\(source)-\(id).jsonl")
         let row:[String:Any] = ["type":"event_msg","payload":["type":type,"turn_id":id],"time":Date().timeIntervalSince1970]
         var bytes = try JSONSerialization.data(withJSONObject:row)
         bytes.append(10)
@@ -72,7 +75,8 @@ struct Record: Codable, Identifiable {
     let end:Date
     let result:String
     var localizedResult:String {
-        result == "任务完成" ? L("任务完成","Completed") : L("任务中止","Interrupted")
+        if result == "界面已空闲" { return L("界面已空闲","UI idle") }
+        return result == "任务完成" ? L("任务完成","Completed") : L("任务中止","Interrupted")
     }
     var duration:String {
         let s = max(0,Int(end.timeIntervalSince(start)))

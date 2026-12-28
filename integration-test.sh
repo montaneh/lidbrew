@@ -47,5 +47,5 @@ syntax.waitUntilExit()
 precondition(syntax.terminationStatus == 0)
 print("Auto-start, open/closed finish, manual stop and helper syntax passed")
 SWIFT
-swiftc -target "$(uname -m)-apple-macosx14.0" Panel.swift Confirmation.swift Protection.swift Temperature.swift Integration.swift Authorization.swift Settings.swift build/integration/main.swift build/Guard.swift -o build/integration/flow
+swiftc -target "$(uname -m)-apple-macosx14.0" Panel.swift Confirmation.swift Protection.swift Clients.swift Temperature.swift Integration.swift Authorization.swift Settings.swift build/integration/main.swift build/Guard.swift -o build/integration/flow
 build/integration/flow -automatic YES -autoLid NO -threshold 95

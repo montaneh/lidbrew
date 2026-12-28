@@ -14,7 +14,7 @@
   <a href="#安装">安装</a> · <a href="#第一次使用">第一次使用</a> · <a href="#自动守护">自动守护</a> · <a href="#常见问题">常见问题</a>
 </p>
 
-**LidBrew 是一款为 Codex 和 Claude Code 设计的 macOS 菜单栏工具。** 它让 MacBook 在合盖后继续运行，并根据你正在进行的 AI 任务决定何时结束唤醒。
+**LidBrew 是一款为 AI 任务设计的 macOS 菜单栏工具。** 它让 MacBook 在合盖后继续运行，并根据你正在进行的 AI 任务决定何时结束唤醒。
 
 比如，睡前你让 Codex 重构一段代码，让 Claude Code 跑一组测试。你不知道它们需要 20 分钟还是 3 小时。选「不限时」，开启任务跟踪，LidBrew 就会等到最后一个已识别的任务结束。
 
@@ -50,6 +50,13 @@ open build/LidBrew.app
 应用默认跟随系统语言，支持英语和简体中文。点击右上角「…」可直接切换语言，也可以在「设置与任务历史 → 设置 → Language · 语言」里选择「跟随系统」。切换语言不需要重启。
 
 ## 第一次使用
+
+**想先打开 LidBrew，之后再发任务？** 在「设置」开启自动守护，保持菜单栏应用运行。合盖需另行授权并开启「自动守护时允许合盖」。在「设置与任务历史 → 客户端」选择来源。
+
+- **Antigravity**　点击「连接」并重启客户端。LidBrew 将 [任务事件](https://antigravity.google/docs/hooks/?tab=ide) 写入配置 `~/.gemini/config/hooks.json`，只保存会话 ID、事件类型和时间。移动或卸载应用前请先断开。
+- **Grok Bot、Gemini、豆包桌面版（实验性）**　分别打开开关，在 macOS 辅助功能中允许 LidBrew，保持聊天窗口可见。仅检查控件结构及按钮标签，不读取输入框内容或截图。每个应用最多计为一个任务。切换对话、隐藏窗口、锁屏或客户端改版可能导致漏判。合盖前确认已识别，重要任务建议用定时模式。
+
+连续三次检测到空闲或应用退出后才结束该应用的跟踪。若已开启的客户端状态不可读，结束守护时只恢复系统设置，不主动请求睡眠。持续显示同一按钮不代表有新进展，不限时模式仍有 30 分钟无进展保护。
 
 1. **启动一个 AI 任务。** Codex 会话可直接识别。使用 Claude Code 时，先在 LidBrew 的「设置与任务历史 → 设置 → 权限与连接」中点击「连接」，重启 Claude Code，再发起任务。
 2. **打开 LidBrew，选择运行条件。** 第一次建议接上电源，保留默认组合「不限时」「合盖后继续运行」「跟踪 AI 任务」「仅接电运行」。
@@ -94,7 +101,7 @@ open build/LidBrew.app
 
 ### 哪些任务可能被漏掉？
 
-LidBrew 只能跟踪本机可识别的 Codex 和已接入的 Claude Code 事件。其他客户端、远程任务，以及 AI 启动后独立运行的后台进程可能不在统计内。**如果还有不能中断的本地工作，请在合盖前核对任务数，必要时改用定时模式。** 保持唤醒也无法解决网络断开、服务超时或等待人工确认的问题。
+LidBrew 依赖本地事件或可识别的桌面控件。其他客户端、远程任务，以及 AI 启动后独立运行的后台进程可能不在统计内。**如果还有不能中断的本地工作，请在合盖前核对任务数，必要时改用定时模式。** 保持唤醒也无法解决网络断开、服务超时或等待人工确认的问题。
 
 ### 不限时会一直运行吗？
 
@@ -147,7 +154,7 @@ pmset -g log | grep -E 'Entering Sleep state|Wake from' | tail -10
 
 ```sh
 ./build.sh
-swiftc Protection.swift Integration.swift Checks.swift -o build/checks
+swiftc Protection.swift Clients.swift Integration.swift Checks.swift -o build/checks
 build/checks
 bash test.sh
 bash integration-test.sh
