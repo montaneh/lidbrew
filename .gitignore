@@ -1,1 +1,4 @@
 build/
+
+website/*.zip
+website/SHA256.txt
