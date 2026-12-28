@@ -34,10 +34,10 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>CFBundleName</key><string>LidBrew</string>
 <key>CFBundleDisplayName</key><string>LidBrew</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>2.4.0</string>
-<key>CFBundleVersion</key><string>14</string>
+<key>CFBundleShortVersionString</key><string>2.4.1</string>
+<key>CFBundleVersion</key><string>15</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
-<key>SUFeedURL</key><string>https://github.com/montaneh/lidbrew/releases/latest/download/appcast.xml</string>
+<key>SUFeedURL</key><string>https://montaneh.github.io/lidbrew-site/appcast.xml</string>
 <key>SUPublicEDKey</key><string>/CjwgWdfVQHm6FZoXVUbj0nkQSCXzoujqBEnizH3KQY=</string>
 <key>SUEnableAutomaticChecks</key><false/>
 <key>SUVerifyUpdateBeforeExtraction</key><true/>

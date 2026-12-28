@@ -10,6 +10,6 @@ test "$key" = "$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' build/LidBrew
 dir=$(mktemp -d "$PWD/build/feed.XXXXXXXX")
 trap 'rm -rf "$dir"' EXIT
 cp "website/$name" "$dir/"
-build/deps/bin/generate_appcast --account "$account" --download-url-prefix "https://github.com/montaneh/lidbrew/releases/download/v$version/" "$dir"
+build/deps/bin/generate_appcast --account "$account" --download-url-prefix "https://montaneh.github.io/lidbrew-site/" "$dir"
 build/deps/bin/sign_update --account "$account" --verify "$dir/appcast.xml"
 cp "$dir/appcast.xml" website/

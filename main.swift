@@ -24,7 +24,7 @@ func disabled() -> Bool? {
     return nil
 }
 
-final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
+final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotificationCenterDelegate {
     func userNotificationCenter(_ center:UNUserNotificationCenter, willPresent notification:UNNotification,
                                 withCompletionHandler done:@escaping (UNNotificationPresentationOptions)->Void) {
         done([.banner,.list])
@@ -86,7 +86,38 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
     var removing = false
     let updates = Updates()
     var panel: Panel?
+    func showDock() {
+        if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
+    }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+    func windowWillClose(_ notification: Notification) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !self.quitting, self.welcome == nil,
+                  self.panel?.isVisible != true, self.settings?.isVisible != true,
+                  self.panel?.isMiniaturized != true, self.settings?.isMiniaturized != true else { return }
+            NSApp.setActivationPolicy(.accessory)
+        }
+    }
+    @objc func menuBarOnly() {
+        guard welcome == nil, NSApp.modalWindow == nil else { return }
+        settings?.close()
+        panel?.close()
+    }
+    func buildAppMenu() {
+        let bar = NSMenu()
+        let actions = NSMenu(title:"LidBrew")
+        let root = NSMenuItem()
+        bar.addItem(root)
+        root.submenu = actions
+        actions.addItem(withTitle:L("设置与任务历史…","Settings & History…"),action:#selector(showSettings),keyEquivalent:",").target = self
+        actions.addItem(withTitle:L("关闭窗口","Close Window"),action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
+        actions.addItem(withTitle:L("仅在菜单栏运行","Keep in Menu Bar Only"),action:#selector(menuBarOnly),keyEquivalent:"").target = self
+        actions.addItem(.separator())
+        actions.addItem(withTitle:L("退出 LidBrew","Quit LidBrew"),action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
+        NSApp.mainMenu = bar
+    }
     @objc func presentPanel() {
+        showDock()
         if let welcome { welcome.makeKeyAndOrderFront(nil); return }
         if panel == nil { panel = Panel(self) }
         panel?.refresh()
@@ -134,6 +165,7 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
     var message = L("待机 · 使用系统睡眠设置", "Idle · Normal sleep settings")
 
     func refreshLanguage() {
+        buildAppMenu()
         if process == nil { message = L("待机 · 使用系统睡眠设置","Idle · Normal sleep settings") }
         for entry in menu.items {
             switch entry.action {
@@ -176,6 +208,7 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
         stopItem.target = self
         menu.addItem(withTitle:L("检查更新…","Check for Updates…"),action:#selector(checkUpdates),keyEquivalent:"").target = self
         menu.addItem(withTitle: L("退出 LidBrew", "Quit LidBrew"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        buildAppMenu()
         item.menu = menu
         introduce()
     }
@@ -395,5 +428,5 @@ if CommandLine.arguments.dropFirst().first == "--lidbrew-event" {
 let app = NSApplication.shared
 let keeper = Keeper()
 app.delegate = keeper
-app.setActivationPolicy(.accessory)
+app.setActivationPolicy(.regular)
 app.run()

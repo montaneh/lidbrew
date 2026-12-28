@@ -3,6 +3,7 @@ import UserNotifications
 
 extension Keeper {
     @objc func showSettings() {
+        showDock()
         if let welcome { welcome.makeKeyAndOrderFront(nil); return }
         if settings == nil {
             let window = NSWindow(contentRect:NSRect(x:0,y:0,width:488,height:662),styleMask:[.titled,.closable,.miniaturizable],backing:.buffered,defer:false)
@@ -12,6 +13,7 @@ extension Keeper {
             window.isReleasedWhenClosed = false
             window.contentView = NSHostingView(rootView:Preferences(keeper:self))
             window.center()
+            window.delegate = self
             settings = window
         }
         NSApp.activate(ignoringOtherApps:true)

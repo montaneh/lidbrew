@@ -260,6 +260,7 @@ struct Controls: View {
                     model.option("codex",true)
                 }.disabled(model.running || model.scanning)
                 Divider()
+                Button(L("仅在菜单栏运行", "Keep in Menu Bar Only")) { model.keeper?.menuBarOnly() }
                 Button(L("退出 LidBrew", "Quit LidBrew")) { NSApp.terminate(nil) }.keyboardShortcut("q")
             } label: { Image(systemName:"ellipsis").frame(width:26,height:30) }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().accessibilityLabel(L("更多操作", "More options"))
@@ -415,6 +416,7 @@ final class Panel: NSWindow {
         titleVisibility = .hidden
         titlebarAppearsTransparent = true
         isReleasedWhenClosed = false
+        delegate = app
         model.keeper = app
         contentView = NSHostingView(rootView:Controls(model:model))
         center()
