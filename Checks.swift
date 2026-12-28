@@ -16,6 +16,12 @@ import Foundation
         func event(_ name: String, _ turn: String) -> String {
             "{\"type\":\"event_msg\",\"payload\":{\"type\":\"\(name)\",\"turn_id\":\"\(turn)\"}}\n"
         }
+        let big = dir.appendingPathComponent("large.jsonl")
+        let huge = String(repeating:"x",count:9*1024*1024)
+        try (event("task_started","a") + huge + "\n" + event("task_complete","a") + event("task_started","b")).write(to:big,atomically:true,encoding:.utf8)
+        var reader = Session(url:big)
+        try reader.poll()
+        precondition(reader.active == ["b"] && !reader.pending)
         let file = dir.appendingPathComponent("rollout-test.jsonl")
         var log = event("task_started","a") + event("task_started","b")
         try log.write(to: file, atomically: true, encoding: .utf8)

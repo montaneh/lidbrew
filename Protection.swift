@@ -54,14 +54,19 @@ struct Session {
         guard end >= offset else { throw CocoaError(.fileReadCorruptFile) }
         pending = false
         if end == offset { return }
-        try file.seek(toOffset: offset)
         while offset < end {
-            let data = try file.read(upToCount: Int(min(end - offset, 8*1024*1024))) ?? Data()
-            guard let last = data.lastIndex(of: 10) else {
-                pending = true
-                if data.count >= 8*1024*1024 { throw CocoaError(.fileReadTooLarge) }
-                return
-            }
+            // Re-read the trailing partial line, even across multi-MB image events.
+            try file.seek(toOffset: offset)
+            var data = Data()
+            repeat {
+                let remaining = Int(end - offset) - data.count
+                let chunk = try file.read(upToCount:min(remaining, 8*1024*1024)) ?? Data()
+                if chunk.isEmpty { pending = true; return }
+                data.append(chunk)
+                if chunk.contains(10) { break }
+                guard data.count < 64*1024*1024 else { throw CocoaError(.fileReadTooLarge) }
+            } while true
+            guard let last = data.lastIndex(of:10) else { pending = true; return }
             for line in data[..<last].split(separator: 10) {
                 let types = trackProgress ? Self.signals : Self.lifecycle
                 guard types.contains(where: { line.range(of: $0) != nil }),
