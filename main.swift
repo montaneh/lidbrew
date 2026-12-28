@@ -32,25 +32,18 @@ final class Keeper: NSObject, NSApplicationDelegate {
         panel?.makeKeyAndOrderFront(nil)
     }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !starts.isEmpty { presentPanel() }
+        if panel != nil { presentPanel() }
         return true
     }
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let menu = NSMenu()
     let status = NSMenuItem()
-    var options = [NSMenuItem]()
+    var tracking: Bool { UserDefaults.standard.bool(forKey: "codex") }
     var tasks: Tasks?
     var reason: String?
     var requireAC: Bool { UserDefaults.standard.bool(forKey: "requireAC") }
     var protection: String? { risk(ProcessInfo.processInfo.thermalState, Power.current(), requireAC) }
 
-    @objc func toggle(_ sender: NSMenuItem) {
-        guard process == nil, let key = sender.representedObject as? String else { return }
-        sender.state = sender.state == .on ? .off : .on
-        UserDefaults.standard.set(sender.state == .on, forKey: key)
-    }
-
-    var starts = [NSMenuItem]()
     var stopItem = NSMenuItem()
     var process: Process?
     var marker: String?
@@ -69,26 +62,6 @@ final class Keeper: NSObject, NSApplicationDelegate {
         menu.addItem(status)
         menu.addItem(withTitle: "打开控制窗口", action: #selector(presentPanel), keyEquivalent: "").target = self
         menu.addItem(.separator())
-        for (title,key) in [("仅接电运行 · 拔电后结束","requireAC"),("跟踪当前 Codex 任务 · 完成后 1 分钟结束","codex")] {
-            let option = menu.addItem(withTitle: title, action: #selector(toggle(_:)), keyEquivalent: "")
-            option.target = self
-            option.representedObject = key
-            option.state = UserDefaults.standard.bool(forKey: key) ? .on : .off
-            options.append(option)
-        }
-        menu.addItem(withTitle: "高温及低电量保护 · 始终开启", action: nil, keyEquivalent: "").isEnabled = false
-        for lid in [true, false] {
-            menu.addItem(.separator())
-            let label = menu.addItem(withTitle: lid ? "合盖运行 · 需管理员授权" : "开盖运行 · 允许屏幕熄灭", action: nil, keyEquivalent: "")
-            label.isEnabled = false
-            for hours in [1, 4, 8, 12] {
-                let button = menu.addItem(withTitle: "保持唤醒 \(hours) 小时", action: #selector(start(_:)), keyEquivalent: "")
-                button.target = self
-                button.tag = hours * (lid ? 1 : -1)
-                starts.append(button)
-            }
-        }
-        menu.addItem(.separator())
         stopItem = menu.addItem(withTitle: "结束并恢复睡眠设置", action: #selector(stop), keyEquivalent: "s")
         stopItem.target = self
         menu.addItem(withTitle: "退出 LidKeeper", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -99,22 +72,22 @@ final class Keeper: NSObject, NSApplicationDelegate {
         RunLoop.main.add(timer, forMode: .common)
     }
 
-    @objc func start(_ sender: NSMenuItem) {
+    func start(hours: Int, lid: Bool) {
         guard process == nil else { return }
         if let problem = protection { message = "未启动 · " + problem; tick(); return }
-        let watch = UserDefaults.standard.bool(forKey: "codex") ? Tasks() : nil
+        let watch = tracking ? Tasks() : nil
         if let watch {
             watch.scan(root: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex/sessions"))
-            if watch.count == 0 { message = "未检测到运行中的 Codex 任务 · 请取消跟踪或稍后重试"; tick(); return }
+            if watch.count == 0 { message = "未发现 Codex 任务。请先启动任务，或关闭跟踪。"; tick(); return }
         }
-        let seconds = abs(sender.tag) * 3600
+        let seconds = hours * 3600
         duration = seconds
         do {
-            if sender.tag > 0 {
+            if lid {
                 guard disabled() == false else { message = "无法确认系统允许睡眠，未更改"; tick(); return }
                 let alert = NSAlert()
-                alert.messageText = "合盖运行 \(sender.tag) 小时？"
-                alert.informativeText = "将暂时关闭全系统睡眠。请接电、保持通风，切勿放入包中。电池供电降至 20% 时结束。授权后等菜单显示「合盖模式」再合盖。请先手动锁屏。"
+                alert.messageText = "合盖运行 \(hours) 小时？"
+                alert.informativeText = "将暂时关闭全系统睡眠。请接电、保持通风，切勿放入包中。电池供电降至 20% 时结束。授权后等窗口显示「可以合盖了」再合盖。请先手动锁屏。"
                 alert.addButton(withTitle: "继续授权")
                 alert.addButton(withTitle: "取消")
                 NSApp.activate(ignoringOtherApps: true)
@@ -194,9 +167,8 @@ final class Keeper: NSObject, NSApplicationDelegate {
         }
         if fallback { message += " · 跟踪中断，按时限结束" }
         let active = process != nil
-        options.forEach { $0.isEnabled = !active }
-        starts.forEach { $0.isEnabled = !active }
         stopItem.isEnabled = active && !stopping
+        stopItem.isHidden = !active
         status.title = message
         panel?.refresh()
         item.button?.image = NSImage(systemSymbolName: active ? "cup.and.saucer.fill" : "cup.and.saucer", accessibilityDescription: "LidKeeper")

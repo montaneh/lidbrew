@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 app=build/LidKeeper.app
 mkdir -p "$app/Contents/MacOS"
 { echo 'let guardScript = #"""'; cat guard.sh; echo '"""#'; } > build/Guard.swift
-swiftc -O Panel.swift Protection.swift main.swift build/Guard.swift -o "$app/Contents/MacOS/LidKeeper"
+swiftc -target "$(uname -m)-apple-macosx14.0" -O Panel.swift Protection.swift main.swift build/Guard.swift -o "$app/Contents/MacOS/LidKeeper"
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
@@ -12,8 +12,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>CFBundleExecutable</key><string>LidKeeper</string>
 <key>CFBundleName</key><string>LidKeeper</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.1</string>
-<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>1.2</string>
+<key>CFBundleVersion</key><string>3</string>
 <key>LSUIElement</key><true/>
 </dict></plist>
 PLIST
