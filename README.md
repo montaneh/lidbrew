@@ -9,7 +9,7 @@
 <h3 align="center">Your agents need coffee. You need sleep.</h3>
 
 <p align="center">
-  <a href="#install">Install</a> · <a href="#first-run">First run</a> · <a href="#automatic-mode">Automatic mode</a> · <a href="#faq">FAQ</a>
+  <a href="https://montaneh.github.io/lidbrew-site/">Website</a> · <a href="https://montaneh.github.io/lidbrew-site/LidBrew-2.4.4-universal.dmg">Download DMG · 2.4.4</a> · <a href="#build-from-source">Build from source</a> · <a href="#first-run">First run</a> · <a href="#faq">FAQ</a>
 </p>
 
 **LidBrew is a macOS menu bar app that keeps your MacBook awake while your AI agents work, even with the lid closed.**
@@ -32,9 +32,14 @@ When the last tracked task finishes or stops, LidBrew waits **60 seconds**.
 
 ## Install
 
-**For Mac users** — Open the universal DMG, drag LidBrew to Applications and launch it there. Requires macOS 14 or later on Apple silicon or Intel. No Terminal, Git or Xcode required. This preview is locally signed and not notarized by Apple. macOS may block it.
+**macOS 14 or later · Native on Apple silicon and Intel.** Choose one of the two methods below.
 
-First launch offers automatic protection, adapter-only use, login startup and optional lid setup. Open-lid use is the default. Manage login and automatic update checks and downloads in **Settings → Startup & updates**. Approve the login item in System Settings if prompted. [Download LidBrew](https://montaneh.github.io/lidbrew-site/). When closing the last window, choose Keep Running in Background to hide the Dock icon and continue protection, Stop Protection and Quit to exit, or Cancel to stay in the window. Select **Remember my choice** to skip the prompt. Change it under **Settings & History → Startup & updates → When closing the last window**. Reopen from the coffee cup or quit with ⌘Q. Builds before 2.4.1 need one manual upgrade to use the public feed. See [packaging and updates](WEBSITE.md).
+### Download the DMG
+
+1. [Download LidBrew 2.4.4 for Mac](https://montaneh.github.io/lidbrew-site/LidBrew-2.4.4-universal.dmg) ([SHA-256](https://montaneh.github.io/lidbrew-site/SHA256.txt)).
+2. Open the DMG, drag LidBrew to Applications, then launch it from there.
+
+No Terminal or developer tools required. This build is locally signed and not notarized by Apple. macOS may block it.
 
 ### Build from source
 
@@ -49,9 +54,14 @@ cd lidbrew
 open build/LidBrew.app
 ```
 
-The build produces a locally signed, unnotarized app at `build/LidBrew.app`. You can move it to Applications. If you use Claude Code, choose a permanent location before connecting it.
+The first build downloads Sparkle 2.11.1 and checks its SHA-256 hash. The script creates a locally signed universal app at `build/LidBrew.app`. No Apple Developer account is required. Move the app to its permanent location before connecting Claude Code or Antigravity.
 
-**Language** follows your system by default. Use the **…** menu to switch between English and Simplified Chinese, or go to **Settings & History → Settings → Language · 语言** to return to **System**. No restart is required.
+### Windows and updates
+
+- **Close the last window** to choose **Keep Running in Background** or **Stop Protection and Quit**. Select **Remember my choice** to skip future prompts. Reopen from the menu bar coffee cup to restore the Dock icon.
+- **Change your choice** under **Settings & History → Startup & updates → When closing the last window**. Select **Ask Every Time** to restore the prompt.
+- **Open at login and automatic updates** are optional under **Startup & updates**. Versions before 2.4.1 need one manual upgrade. If you customize the app, rebuild from source to keep your changes.
+- **Language** follows macOS by default. Use **…** to switch between English and Simplified Chinese.
 
 ## First run
 
@@ -66,12 +76,12 @@ Three consecutive idle or exited samples end desktop tracking. If an enabled app
 
 **Manual start** — Choose **Manual** on the main screen to set a time limit. Choose **Automatic** to return to the default. Switching modes during a session takes effect when the session ends. Turn off **Track AI tasks** to start without an active task.
 
-1. **Start an AI task.** LidBrew detects local Codex sessions directly. For Claude Code, open **Settings & History → Settings → Permissions & connections**, click **Connect**, restart Claude Code and start a new task.
-2. **Open LidBrew.** For a first run, plug in your MacBook and keep the defaults. Choose **Unlimited** with **Keep awake with lid closed**, **Track AI tasks** and **Power adapter only** on.
-3. **Click Start manually.** Review the power and stop conditions. Closed-lid operation requires administrator approval.
-4. **Wait for “Safe to close the lid.”** Check the number of tracked tasks. Lock your screen with <kbd>Control</kbd> + <kbd>Command</kbd> + <kbd>Q</kbd>, then close the lid.
+1. **Open LidBrew.** For your first session, plug in your Mac and leave Automatic on. Open-lid use needs no lid authorization.
+2. **To work with the lid closed**, enable **Keep awake with lid closed** and complete the administrator approval.
+3. **Start an AI task.** Codex sessions are detected directly. For Claude Code, connect it under **Permissions & connections** and restart the client first. In Manual mode, click **Start manually**.
+4. **Wait for “Safe to close the lid.”** Check the tracked task count, lock your Mac with ⌃⌘Q, then close the lid.
 
-Closing the window leaves LidBrew running in the menu bar. Click its icon to check your session, reopen the window or stop. **Stopping LidBrew doesn't cancel an AI task**, but local work may pause if your Mac sleeps.
+Stopping protection does not cancel your AI tasks, but sleep can pause local work.
 
 ### Which settings should I use?
 
