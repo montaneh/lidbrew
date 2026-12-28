@@ -72,7 +72,7 @@ func confirmLid(hours:Int, requireAC:Bool, taskCount:Int) -> Bool {
     panel.titlebarAppearsTransparent = true
     panel.isReleasedWhenClosed = false
     panel.isMovableByWindowBackground = true
-    let logo = Bundle.main.url(forResource:"Taskpresso",withExtension:"png").flatMap { NSImage(contentsOf:$0) } ?? NSApp.applicationIconImage!
+    let logo = Bundle.main.url(forResource:"LidBrew",withExtension:"png").flatMap { NSImage(contentsOf:$0) } ?? NSApp.applicationIconImage!
     let view = NSHostingView(rootView:LidConfirmation(hours:hours,requireAC:requireAC,taskCount:taskCount,logo:logo) { ok in
         NSApp.stopModal(withCode:ok ? .OK : .cancel)
     })

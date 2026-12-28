@@ -1,8 +1,8 @@
 import Foundation
 
 enum Authorization {
-    static let helper = "/Library/PrivilegedHelperTools/com.montaneh.taskpresso-\(getuid())"
-    static let rule = "/private/etc/sudoers.d/taskpresso-\(getuid())"
+    static let helper = "/Library/PrivilegedHelperTools/com.montaneh.lidbrew-\(getuid())"
+    static let rule = "/private/etc/sudoers.d/lidbrew-\(getuid())"
     static var installed:Bool {
         FileManager.default.isExecutableFile(atPath:helper)
     }
@@ -20,7 +20,7 @@ enum Authorization {
         [[ "$token" =~ ^[A-F0-9-]{36}$ && "$pid" =~ ^[1-9][0-9]{0,7}$ ]] || exit 64
         [[ "$ac" =~ ^[01]$ && -z "$extra" ]] || exit 64
         case "$duration" in 0|3600|14400|28800|43200) ;; *) exit 64;; esac
-        dir="/private/tmp/Taskpresso-$token"
+        dir="/private/tmp/LidBrew-$token"
         [ ! -L "$dir" ] && [ "$(/usr/bin/stat -f %u "$dir")" = "$SUDO_UID" ] || exit 64
         set -- "$dir" "$pid" "$duration" "$ac"
         """# + "\n" + guardScript
@@ -34,7 +34,7 @@ enum Authorization {
         set -eu
         umask 077
         for dir in /private/etc/sudoers.d /Library/PrivilegedHelperTools; do [ -d "$dir" ] || /usr/bin/install -d -o root -g wheel -m 755 "$dir"; done
-        tmp=$(/usr/bin/mktemp -d /private/var/root/taskpresso.XXXXXXXX)
+        tmp=$(/usr/bin/mktemp -d /private/var/root/lidbrew.XXXXXXXX)
         trap '/bin/rm -f "$tmp/helper" "$tmp/rule"; /bin/rmdir "$tmp"' EXIT
         printf '%s\\n' \(quote(program)) > "$tmp/helper"
         /bin/bash -n "$tmp/helper"

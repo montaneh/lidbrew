@@ -5,7 +5,7 @@ extension Keeper {
     @objc func showSettings() {
         if settings == nil {
             let window = NSWindow(contentRect:NSRect(x:0,y:0,width:488,height:550),styleMask:[.titled,.closable,.miniaturizable],backing:.buffered,defer:false)
-            window.title = "Taskpresso · 设置与任务历史"
+            window.title = "LidBrew · 设置与任务历史"
             window.isReleasedWhenClosed = false
             window.contentView = NSHostingView(rootView:Preferences(keeper:self))
             window.center()
@@ -55,7 +55,7 @@ struct Preferences: View {
                             UNUserNotificationCenter.current().requestAuthorization(options:[.alert,.sound]) { ok,_ in
                                 DispatchQueue.main.async {
                                     notify = ok
-                                    feedback = ok ? "已开启任务通知" : "请在系统设置中允许 Taskpresso 通知"
+                                    feedback = ok ? "已开启任务通知" : "请在系统设置中允许 LidBrew 通知"
                                 }
                             }
                         }))
@@ -73,7 +73,7 @@ struct Preferences: View {
                                 do {
                                     try Claude.update(!claude)
                                     claude.toggle()
-                                    feedback = claude ? "已添加本地 hooks，请重启 Claude Code" : "已移除 Taskpresso 的 hooks"
+                                    feedback = claude ? "已添加本地 hooks，请重启 Claude Code" : "已移除 LidBrew 的 hooks"
                                 } catch { feedback = "无法更新 Claude 设置，请检查文件格式和权限" }
                             }
                         }

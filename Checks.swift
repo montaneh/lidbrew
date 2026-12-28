@@ -100,10 +100,10 @@ import Foundation
         try Claude.update(true,at:settings)
         try Claude.update(true,at:settings)
         let rules = try String(contentsOf:settings,encoding:.utf8)
-        precondition(rules.components(separatedBy:"--taskpresso-event").count == Claude.kinds.count+1)
+        precondition(rules.components(separatedBy:"--lidbrew-event").count == Claude.kinds.count+1)
         try Claude.update(false,at:settings)
         let removed = try String(contentsOf:settings,encoding:.utf8)
-        precondition(removed.contains("existing") && removed.contains("other") && !removed.contains("--taskpresso-event"))
+        precondition(removed.contains("existing") && removed.contains("other") && !removed.contains("--lidbrew-event"))
         print("Mixed sessions, hook privacy, settings and 36 sleep decisions passed")
         print("Protection checks passed")
         if CommandLine.arguments.contains("--live") {

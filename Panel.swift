@@ -112,7 +112,7 @@ struct Controls: View {
                 if model.running && !model.unlimited {
                     Circle().trim(from:0,to:model.progress).stroke(tint,style:StrokeStyle(lineWidth:3,lineCap:.round)).rotationEffect(.degrees(-90))
                 }
-                Image("Taskpresso").resizable().scaledToFit()
+                Image("LidBrew").resizable().scaledToFit()
                     .frame(width:model.running ? 70 : 84,height:model.running ? 70 : 84)
                     .shadow(color:.black.opacity(0.10),radius:2,y:2)
             }.frame(width:78,height:78).accessibilityHidden(true)
@@ -174,7 +174,7 @@ struct Controls: View {
                     model.option("codex",true)
                 }.disabled(model.running || model.scanning)
                 Divider()
-                Button("退出 Taskpresso") { NSApp.terminate(nil) }.keyboardShortcut("q")
+                Button("退出 LidBrew") { NSApp.terminate(nil) }.keyboardShortcut("q")
             } label: { Image(systemName:"ellipsis.circle").font(.title2) }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                 .accessibilityLabel("更多操作").padding(16)
@@ -188,7 +188,7 @@ final class Panel: NSWindow {
     let model = Display()
     init(_ app:Keeper) {
         super.init(contentRect:NSRect(x:0,y:0,width:426,height:520),styleMask:[.titled,.closable,.miniaturizable],backing:.buffered,defer:false)
-        title = "Taskpresso"
+        title = "LidBrew"
         titlebarAppearsTransparent = true
         isReleasedWhenClosed = false
         model.keeper = app

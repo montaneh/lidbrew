@@ -4,12 +4,12 @@ import UserNotifications
 
 enum Claude {
     static let home = FileManager.default.homeDirectoryForCurrentUser
-    static let events = home.appendingPathComponent("Library/Application Support/Taskpresso/Events")
+    static let events = home.appendingPathComponent("Library/Application Support/LidBrew/Events")
     static let config = home.appendingPathComponent(".claude/settings.json")
     static let kinds = ["UserPromptSubmit","PostToolUse","Stop","StopFailure","Interrupt","SessionEnd"]
     static var command: String {
         let exe = Bundle.main.executableURL!.path.replacingOccurrences(of:"'",with:"'\\''")
-        return "'\(exe)' --taskpresso-event"
+        return "'\(exe)' --lidbrew-event"
     }
     static func receive(_ data:Data, at root:URL) throws {
         guard let json = try JSONSerialization.jsonObject(with:data) as? [String:Any],
@@ -38,7 +38,7 @@ enum Claude {
             rules.removeAll { rule in
                 guard let group = rule["hooks"] as? [Object], group.count == 1,
                       let cmd = group[0]["command"] as? String else { return false }
-                return cmd == command || cmd.hasSuffix("/Taskpresso' --taskpresso-event")
+                return cmd == command || cmd.hasSuffix("/LidBrew' --lidbrew-event")
             }
             if enable { rules.append(["hooks":[["type":"command","command":command,"timeout":5]]]) }
             hooks[kind] = rules.isEmpty ? nil : rules

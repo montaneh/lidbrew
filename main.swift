@@ -95,7 +95,7 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
         menu.addItem(.separator())
         stopItem = menu.addItem(withTitle: "结束并恢复睡眠设置", action: #selector(stop), keyEquivalent: "s")
         stopItem.target = self
-        menu.addItem(withTitle: "退出 Taskpresso", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: "退出 LidBrew", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
         tick()
         presentPanel()
@@ -124,7 +124,7 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
                 guard automatic || confirmLid(hours:hours, requireAC:requireAC, taskCount:watch?.count ?? 0) else { return }
                 if let problem = protection { message = "未启动 · " + problem; tick(); return }
                 let token = UUID().uuidString
-                let path = "/private/tmp/Taskpresso-" + token
+                let path = "/private/tmp/LidBrew-" + token
                 try FileManager.default.createDirectory(atPath:path,withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])
                 marker = path
                 if Authorization.installed {
@@ -133,7 +133,7 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
                     process = try Authorization.admin("/bin/bash -c " + Authorization.quote(guardScript) + " guard \(path) \(getpid()) \(seconds) \(requireAC ? 1 : 0)")
                 }
             } else if unlimited {
-                let path = "/private/tmp/Taskpresso-" + UUID().uuidString
+                let path = "/private/tmp/LidBrew-" + UUID().uuidString
                 try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: false)
                 openMarker = path
                 process = try run("/bin/bash", ["-c",guardScript,"guard",path,String(getpid()),"0",requireAC ? "1" : "0","open"])
@@ -272,8 +272,8 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
         status.title = message
         panel?.refresh()
         item.button?.title = temperature.map { " " + String(Int($0.rounded())) + "°" } ?? ""
-        item.button?.image = NSImage(systemSymbolName: active ? "cup.and.saucer.fill" : "cup.and.saucer", accessibilityDescription: "Taskpresso")
-        item.button?.toolTip = "Taskpresso · " + message
+        item.button?.image = NSImage(systemSymbolName: active ? "cup.and.saucer.fill" : "cup.and.saucer", accessibilityDescription: "LidBrew")
+        item.button?.toolTip = "LidBrew · " + message
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -285,7 +285,7 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
     }
 }
 
-if CommandLine.arguments.dropFirst().first == "--taskpresso-event" {
+if CommandLine.arguments.dropFirst().first == "--lidbrew-event" {
     try? Claude.receive(FileHandle.standardInput.readDataToEndOfFile(),at:Claude.events)
     exit(0)
 }
