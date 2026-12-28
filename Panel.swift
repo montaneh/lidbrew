@@ -123,10 +123,10 @@ struct Controls: View {
                 VStack(alignment:.leading,spacing:18) {
                     Label(model.lid ? "合盖运行 · 请保持通风，勿放入包中" : "开盖运行 · 允许屏幕熄灭",systemImage:"laptopcomputer")
                     if let grace = model.grace {
-                        Label("约 \(max(0,Int(ceil(grace.timeIntervalSince(model.now))))) 秒后恢复系统睡眠设置",systemImage:"moon")
+                        Label("约 \(max(0,Int(ceil(grace.timeIntervalSince(model.now))))) 秒后，合盖睡眠或开盖恢复设置",systemImage:"moon")
                     } else if let count = model.count {
-                        Label("正在跟踪 \(count) 个 Codex 任务",systemImage:"terminal")
-                        Text(model.unlimited ? "全部结束 1 分钟后或 30 分钟无进展时停止。" : "全部结束 1 分钟后恢复系统睡眠设置。").font(.callout).foregroundStyle(.secondary)
+                        Label("正在跟踪 \(count) 个 AI 任务",systemImage:"terminal")
+                        Text(model.unlimited ? "全部结束 1 分钟后合盖睡眠，开盖恢复设置。" : "全部结束 1 分钟后，合盖睡眠，开盖恢复设置。").font(.callout).foregroundStyle(.secondary)
                     } else {
                         Label(model.unlimited ? "未跟踪任务，请手动结束" : (model.fallback ? "跟踪中断，按时限结束" : "按设定时长结束"),systemImage:"clock")
                     }
@@ -144,7 +144,7 @@ struct Controls: View {
                 VStack(spacing:0) {
                     row("laptopcomputer","合盖后继续运行","需管理员授权，合盖时请保持通风",$model.lid)
                     Divider().padding(.leading,35)
-                    row("terminal","跟踪 Codex 任务",model.unlimited ? "任务结束或 30 分钟无进展时停止" : "当前任务全部结束 1 分钟后停止",Binding(get:{ model.tracking },set:{ model.option("codex",$0) }))
+                    row("terminal","跟踪 AI 任务",model.unlimited ? "完成 1 分钟后，合盖睡眠，开盖恢复" : "全部结束 1 分钟后，合盖时睡眠",Binding(get:{ model.tracking },set:{ model.option("codex",$0) }))
                     Divider().padding(.leading,35)
                     row("powerplug","仅接电时运行",model.plugged ? "拔掉电源后停止" : "拔电后继续运行，电量降至 20% 时停止",Binding(get:{ model.plugged },set:{ model.option("requireAC",$0) }))
                 }.padding(.horizontal,15).padding(.vertical,3).background(.background.opacity(0.75),in:RoundedRectangle(cornerRadius:18))
@@ -166,6 +166,7 @@ struct Controls: View {
         }
         .overlay(alignment:.topTrailing) {
             Menu {
+                Button("设置与任务历史…") { model.keeper?.showSettings() }.keyboardShortcut(",")
                 Button("恢复推荐组合") {
                     model.lid = true
                     model.hours = 0

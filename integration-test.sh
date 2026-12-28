@@ -1,0 +1,51 @@
+#!/bin/bash
+# Run the production state machine with synthetic events and a harmless sleep spy.
+set -eu
+cd "$(dirname "$0")"
+mkdir -p build/integration
+sed '/^if CommandLine.arguments/,$d' main.swift > build/integration/main.swift
+cat >> build/integration/main.swift <<'SWIFT'
+let app = NSApplication.shared
+let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:true)
+defer { try? FileManager.default.removeItem(at:dir) }
+let keeper = Keeper()
+keeper.unlimitedAC = false
+keeper.monitor.roots = [dir]
+var calls = 0
+keeper.requestSleep = { calls += 1; return true }
+let id = UUID().uuidString
+func emit(_ event:String) throws {
+    try Claude.receive(try JSONSerialization.data(withJSONObject:["session_id":id,"hook_event_name":event]),at:dir)
+}
+precondition(disabled() == false)
+precondition(!UserDefaults.standard.bool(forKey:"autoLid"))
+for lid in [false,true] {
+    keeper.lidSensor = { lid }
+    try emit("UserPromptSubmit")
+    keeper.tick()
+    precondition(keeper.process?.isRunning == true && keeper.tasks?.count == 1)
+    try emit("Stop")
+    keeper.tick()
+    precondition(keeper.monitor.idleSince != nil && !keeper.stopping)
+    keeper.monitor.idleSince = Date().addingTimeInterval(-62)
+    keeper.tick()
+    keeper.process?.waitUntilExit()
+    keeper.tick()
+    precondition(keeper.process == nil && calls == (lid ? 1 : 0))
+}
+try emit("UserPromptSubmit")
+keeper.tick()
+keeper.stop()
+keeper.process?.waitUntilExit()
+keeper.tick()
+keeper.tick()
+precondition(keeper.process == nil && calls == 1)
+try Authorization.program.write(to:dir.appendingPathComponent("guard"),atomically:true,encoding:.utf8)
+let syntax = try run("/bin/bash",["-n",dir.appendingPathComponent("guard").path])
+syntax.waitUntilExit()
+precondition(syntax.terminationStatus == 0)
+print("Auto-start, open/closed finish, manual stop and helper syntax passed")
+SWIFT
+swiftc -target "$(uname -m)-apple-macosx14.0" Panel.swift Confirmation.swift Protection.swift Temperature.swift Integration.swift Authorization.swift Settings.swift build/integration/main.swift build/Guard.swift -o build/integration/flow
+build/integration/flow -automatic YES -autoLid NO -threshold 95

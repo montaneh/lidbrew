@@ -51,6 +51,60 @@ import Foundation
         log += event("function_call_output","d")
         try check(2111,false)
         precondition(!tasks.stalled(at:start.addingTimeInterval(2111)))
+        for closed: Bool? in [true,false,nil] {
+            for done in [true,false] {
+                for restored in [true,false] {
+                    for count in [0,1,2] {
+                        let actual = CompletionPolicy.sleep(completed:done,restored:restored,active:count,closed:closed)
+                        precondition(actual == (done && restored && count == 0 && closed == true))
+                    }
+                }
+            }
+        }
+        let root = dir.appendingPathComponent("mixed")
+        try FileManager.default.createDirectory(at:root,withIntermediateDirectories:true)
+        let mixed = Tasks()
+        mixed.roots = [root]
+        var records = [Record]()
+        mixed.onRecord = { records.append($0) }
+        let id = UUID().uuidString
+        func hook(_ kind:String) throws {
+            let data = try JSONSerialization.data(withJSONObject:["session_id":id,"hook_event_name":kind,"prompt":"PRIVATE"])
+            try Claude.receive(data,at:root)
+        }
+        func poll(_ t:Double, _ expected:Int,_ ready:Bool = false) throws {
+            let result = try mixed.finished(at:start.addingTimeInterval(t))
+            precondition(mixed.count == expected && ready == result)
+        }
+        try poll(0,0)
+        try hook("UserPromptSubmit")
+        try poll(1,1)
+        let second = root.appendingPathComponent("rollout-new.jsonl")
+        try event("task_started","nested").write(to:second,atomically:true,encoding:.utf8)
+        try poll(3,2)
+        try hook("Stop")
+        try poll(4,1)
+        try (event("task_started","nested")+event("task_complete","nested")).write(to:second,atomically:true,encoding:.utf8)
+        try poll(5,0)
+        try hook("UserPromptSubmit")
+        try poll(64,1)
+        try hook("Interrupt")
+        try poll(66,0)
+        try poll(125,0)
+        try poll(126,0,true)
+        precondition(records.count == 3 && records.last?.result == "任务中止")
+        let saved = try String(contentsOf:root.appendingPathComponent("claude-\(id).jsonl"),encoding:.utf8)
+        precondition(!saved.contains("PRIVATE"))
+        let settings = dir.appendingPathComponent("settings.json")
+        try #"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"existing"}]}]},"other":1}"#.write(to:settings,atomically:true,encoding:.utf8)
+        try Claude.update(true,at:settings)
+        try Claude.update(true,at:settings)
+        let rules = try String(contentsOf:settings,encoding:.utf8)
+        precondition(rules.components(separatedBy:"--taskpresso-event").count == Claude.kinds.count+1)
+        try Claude.update(false,at:settings)
+        let removed = try String(contentsOf:settings,encoding:.utf8)
+        precondition(removed.contains("existing") && removed.contains("other") && !removed.contains("--taskpresso-event"))
+        print("Mixed sessions, hook privacy, settings and 36 sleep decisions passed")
         print("Protection checks passed")
         if CommandLine.arguments.contains("--live") {
             let live = Tasks()

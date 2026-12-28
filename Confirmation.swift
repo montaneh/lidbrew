@@ -10,7 +10,7 @@ struct LidConfirmation: View {
 
     var taskText: String {
         if taskCount == 0 { return hours == 0 ? "未跟踪任务，请手动结束" : "未跟踪任务，到时自动结束" }
-        return taskCount == 1 ? "Codex 任务结束 1 分钟后停止" : "\(taskCount) 个任务全部结束 1 分钟后停止"
+        return "任务结束 1 分钟后，合盖时睡眠"
     }
 
     func row(_ symbol: String, _ title: String, _ description: String) -> some View {
@@ -45,7 +45,7 @@ struct LidConfirmation: View {
                 Divider().padding(.leading,34)
                 row("terminal",taskText, taskCount > 0
                     ? (hours == 0 ? "跟踪中断或连续 30 分钟无进展也会停止" : "跟踪中断时按设定时长结束")
-                    : "可在主窗口开启 Codex 任务跟踪")
+                    : "可在主窗口开启 AI 任务跟踪")
             }.padding(16).background(.background.opacity(0.74),in:RoundedRectangle(cornerRadius:16))
             HStack(alignment:.top, spacing:9) {
                 Image(systemName:"exclamationmark.triangle.fill").foregroundStyle(.orange)

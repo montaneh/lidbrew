@@ -15,7 +15,7 @@ done
 iconutil -c icns "$icons" -o "$resources/Taskpresso.icns"
 cp "$icons/icon_128x128@2x.png" "$resources/Taskpresso.png"
 { echo 'let guardScript = #"""'; cat guard.sh; echo '"""#'; } > build/Guard.swift
-swiftc -target "$(uname -m)-apple-macosx14.0" -O Panel.swift Confirmation.swift Protection.swift main.swift build/Guard.swift -o "$app/Contents/MacOS/Taskpresso"
+swiftc -target "$(uname -m)-apple-macosx14.0" -O Panel.swift Confirmation.swift Protection.swift Temperature.swift Integration.swift Authorization.swift Settings.swift main.swift build/Guard.swift -o "$app/Contents/MacOS/Taskpresso"
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
@@ -24,8 +24,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>CFBundleExecutable</key><string>Taskpresso</string>
 <key>CFBundleName</key><string>Taskpresso</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.5.0</string>
-<key>CFBundleVersion</key><string>8</string>
+<key>CFBundleShortVersionString</key><string>2.0.0</string>
+<key>CFBundleVersion</key><string>9</string>
 <key>LSUIElement</key><true/>
 </dict></plist>
 PLIST

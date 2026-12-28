@@ -34,7 +34,15 @@ struct Session {
     let url: URL
     var progressEvents = 0
     var offset: UInt64 = 0
+    var began = [String:Date]()
+    var completed = [Record]()
+    var pending = false
     var active = Set<String>()
+    static let format:ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime,.withFractionalSeconds]
+        return f
+    }()
     private static let events = ["task_started","task_complete","turn_aborted","function_call_output","agent_message","custom_tool_call_output"]
     private static let signals = events.map { Data($0.utf8) }
     private static let lifecycle = Array(signals.prefix(3))
@@ -43,11 +51,13 @@ struct Session {
         defer { try? file.close() }
         let end = try file.seekToEnd()
         guard end >= offset else { throw CocoaError(.fileReadCorruptFile) }
+        pending = false
         if end == offset { return }
         try file.seek(toOffset: offset)
         while offset < end {
             let data = try file.read(upToCount: Int(min(end - offset, 8*1024*1024))) ?? Data()
             guard let last = data.lastIndex(of: 10) else {
+                pending = true
                 if data.count >= 8*1024*1024 { throw CocoaError(.fileReadTooLarge) }
                 return
             }
@@ -60,9 +70,17 @@ struct Session {
                 if trackProgress && Self.events.contains(kind) { progressEvents += 1 }
                 guard event["type"] as? String == "event_msg",
                       let turn = payload["turn_id"] as? String else { continue }
-                switch payload["type"] as? String {
-                case "task_started": active.insert(turn)
-                case "task_complete", "turn_aborted": active.remove(turn)
+                guard Self.events.prefix(3).contains(kind) else { continue }
+                let date = (event["time"] as? Double).map(Date.init(timeIntervalSince1970:))
+                    ?? (event["timestamp"] as? String).flatMap { Self.format.date(from:$0) } ?? Date()
+                switch kind {
+                case "task_started":
+                    active.insert(turn)
+                    began[turn] = date
+                case "task_complete", "turn_aborted":
+                    if active.remove(turn) != nil, let start = began.removeValue(forKey:turn) {
+                        completed.append(Record(source:url.lastPathComponent.hasPrefix("claude-") ? "Claude Code" : "Codex",start:start,end:date,result:kind == "task_complete" ? "任务完成" : "任务中止"))
+                    }
                 default: break
                 }
             }
@@ -79,23 +97,43 @@ final class Tasks {
     }
     var idleSince: Date?
     var count: Int { sessions.reduce(0) { $0 + $1.active.count } }
-    func scan(root: URL) {
-        guard let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: [.contentModificationDateKey]) else { return }
-        for case let url as URL in files where url.pathExtension == "jsonl" && url.lastPathComponent.hasPrefix("rollout-") {
-            guard let modified = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
-                  modified.timeIntervalSinceNow > -86400 else { continue }
-            var session = Session(url: url)
-            do { try session.poll() } catch { continue }
-            if !session.active.isEmpty { sessions.append(session) }
-        }
+    var roots = [URL]()
+    var onRecord: ((Record)->Void)?
+    private var observed = Date()
+    private var initial = true
+    var identities: Set<String> {
+        Set(sessions.flatMap { session in session.active.map { session.url.lastPathComponent + $0 + String(session.began[$0]?.timeIntervalSince1970 ?? 0) } })
+    }
+    func scan(root:URL) {
+        roots = [root]
+        _ = try? finished(at:Date())
     }
     func finished(at now: Date) throws -> Bool {
+        let fm = FileManager.default
+        var known = Set(sessions.map(\.url))
+        for root in roots where fm.fileExists(atPath:root.path) {
+            var failed = false
+            guard let files = fm.enumerator(at:root,includingPropertiesForKeys:[.contentModificationDateKey],options:[.skipsHiddenFiles],errorHandler:{ _,_ in failed = true; return false }) else { throw CocoaError(.fileReadUnknown) }
+            for case let url as URL in files where url.pathExtension == "jsonl" && (url.lastPathComponent.hasPrefix("rollout-") || url.lastPathComponent.hasPrefix("claude-")) && !known.contains(url) {
+                guard let modified = try url.resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate,
+                      modified.timeIntervalSinceNow > -86400 else { continue }
+                sessions.append(Session(url:url))
+                known.insert(url)
+            }
+            if failed { throw CocoaError(.fileReadUnknown) }
+        }
+        sessions.removeAll { $0.active.isEmpty && !fm.fileExists(atPath:$0.url.path) }
         for index in sessions.indices {
             let before = sessions[index].progressEvents
-            try sessions[index].poll(trackProgress:true)
+            try sessions[index].poll(trackProgress:!initial)
             if sessions[index].progressEvents != before { lastProgress = now }
+            for record in sessions[index].completed where !initial && record.end >= observed {
+                onRecord?(record)
+            }
+            sessions[index].completed.removeAll()
         }
-        if count > 0 { idleSince = nil; return false }
+        initial = false
+        if count > 0 || sessions.contains(where:{ $0.pending }) { idleSince = nil; return false }
         if idleSince == nil { idleSince = now }
         return now.timeIntervalSince(idleSince!) >= 60
     }
