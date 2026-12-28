@@ -12,11 +12,11 @@ trap 'rm -rf "$dir"' EXIT
 remote=https://github.com/montaneh/lidbrew-site.git
 gitpublic() { git -c http.version=HTTP/1.1 -c http.postBuffer=33554432 -c credential.helper= -c 'credential.helper=!gh auth git-credential' "$@"; }
 gitpublic clone --depth=1 "$remote" "$dir"
-for f in index.html site.css site.js dawn.png mark.png coffee-break.webp "$name" SHA256.txt appcast.xml; do
+for f in index.html site.css site.js dawn.png mark.png before-after.webp "$name" SHA256.txt appcast.xml; do
   cp "website/$f" "$dir/"
 done
 cd "$dir"
 touch .nojekyll
-git add -- .nojekyll index.html site.css site.js dawn.png mark.png coffee-break.webp "$name" SHA256.txt appcast.xml
+git add -- .nojekyll index.html site.css site.js dawn.png mark.png before-after.webp "$name" SHA256.txt appcast.xml
 git -c user.name=montaneh -c user.email=montaneh@users.noreply.github.com commit -m "Publish LidBrew $version"
 gitpublic push origin HEAD:main
