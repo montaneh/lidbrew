@@ -68,7 +68,7 @@ final class Keeper: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
         stopItem = menu.addItem(withTitle: "结束并恢复睡眠设置", action: #selector(stop), keyEquivalent: "s")
         stopItem.target = self
-        menu.addItem(withTitle: "退出 LidKeeper", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: "退出 Taskpresso", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
         tick()
         presentPanel()
@@ -91,7 +91,7 @@ final class Keeper: NSObject, NSApplicationDelegate {
                 guard disabled() == false else { message = "无法确认系统允许睡眠，未更改"; tick(); return }
                 guard confirmLid(hours:hours, requireAC:requireAC, taskCount:watch?.count ?? 0) else { return }
                 if let problem = protection { message = "未启动 · " + problem; tick(); return }
-                let path = "/private/tmp/LidKeeper-" + UUID().uuidString
+                let path = "/private/tmp/Taskpresso-" + UUID().uuidString
                 try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: false)
                 marker = path
                 let script = guardScript.replacingOccurrences(of: "'", with: "'\\''")
@@ -99,7 +99,7 @@ final class Keeper: NSObject, NSApplicationDelegate {
                 let apple = "on run argv\n do shell script (item 1 of argv) with administrator privileges\nend run"
                 process = try run("/usr/bin/osascript", ["-e", apple, command])
             } else if unlimited {
-                let path = "/private/tmp/LidKeeper-" + UUID().uuidString
+                let path = "/private/tmp/Taskpresso-" + UUID().uuidString
                 try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: false)
                 openMarker = path
                 process = try run("/bin/bash", ["-c",guardScript,"guard",path,String(getpid()),"0",requireAC ? "1" : "0","open"])
@@ -186,8 +186,8 @@ final class Keeper: NSObject, NSApplicationDelegate {
         stopItem.isHidden = !active
         status.title = message
         panel?.refresh()
-        item.button?.image = NSImage(systemSymbolName: active ? "cup.and.saucer.fill" : "cup.and.saucer", accessibilityDescription: "LidKeeper")
-        item.button?.toolTip = "LidKeeper · " + message
+        item.button?.image = NSImage(systemSymbolName: active ? "cup.and.saucer.fill" : "cup.and.saucer", accessibilityDescription: "Taskpresso")
+        item.button?.toolTip = "Taskpresso · " + message
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
