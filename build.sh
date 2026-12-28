@@ -20,13 +20,15 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
 <key>CFBundleIconFile</key><string>LidBrew.icns</string>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundleLocalizations</key><array><string>en</string><string>zh-Hans</string></array>
 <key>CFBundleIdentifier</key><string>com.montaneh.LidKeeper</string>
 <key>CFBundleExecutable</key><string>LidBrew</string>
 <key>CFBundleName</key><string>LidBrew</string>
 <key>CFBundleDisplayName</key><string>LidBrew</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>2.1.0</string>
-<key>CFBundleVersion</key><string>11</string>
+<key>CFBundleShortVersionString</key><string>2.2.0</string>
+<key>CFBundleVersion</key><string>12</string>
 <key>LSUIElement</key><true/>
 </dict></plist>
 PLIST

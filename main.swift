@@ -67,7 +67,7 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
     var unlimited: Bool { duration == 0 }
     var openMarker: String?
     var protection: String? {
-        if threshold > 0, let t = temperature, t >= Double(threshold) { return "温度达到设定上限" }
+        if threshold > 0, let t = temperature, t >= Double(threshold) { return L("温度达到设定上限", "Temperature limit reached") }
         return risk(ProcessInfo.processInfo.thermalState, Power.current(), requireAC) }
 
     var stopItem = NSMenuItem()
@@ -78,7 +78,22 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
     var fallback = false
     var stopping = false
     var quitting = false
-    var message = "待机 · 使用系统睡眠设置"
+    var message = L("待机 · 使用系统睡眠设置", "Idle · Normal sleep settings")
+
+    func refreshLanguage() {
+        if process == nil { message = L("待机 · 使用系统睡眠设置","Idle · Normal sleep settings") }
+        for entry in menu.items {
+            switch entry.action {
+            case #selector(presentPanel): entry.title = L("打开控制窗口","Open LidBrew")
+            case #selector(showSettings): entry.title = L("设置与任务历史…","Settings & History…")
+            case #selector(stop): entry.title = L("结束并恢复睡眠设置","Stop and restore sleep settings")
+            case #selector(NSApplication.terminate(_:)): entry.title = L("退出 LidBrew","Quit LidBrew")
+            default: break
+            }
+        }
+        settings?.title = L("LidBrew · 设置与任务历史","LidBrew · Settings & History")
+        tick()
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         _ = NotificationCenter.default.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification,
@@ -90,12 +105,12 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
         menu.autoenablesItems = false
         status.isEnabled = false
         menu.addItem(status)
-        menu.addItem(withTitle: "打开控制窗口", action: #selector(presentPanel), keyEquivalent: "").target = self
-        menu.addItem(withTitle:"设置与任务历史…",action:#selector(showSettings),keyEquivalent:",").target = self
+        menu.addItem(withTitle: L("打开控制窗口", "Open LidBrew"), action: #selector(presentPanel), keyEquivalent: "").target = self
+        menu.addItem(withTitle:L("设置与任务历史…", "Settings & History…"),action:#selector(showSettings),keyEquivalent:",").target = self
         menu.addItem(.separator())
-        stopItem = menu.addItem(withTitle: "结束并恢复睡眠设置", action: #selector(stop), keyEquivalent: "s")
+        stopItem = menu.addItem(withTitle: L("结束并恢复睡眠设置", "Stop and restore sleep settings"), action: #selector(stop), keyEquivalent: "s")
         stopItem.target = self
-        menu.addItem(withTitle: "退出 LidBrew", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: L("退出 LidBrew", "Quit LidBrew"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
         tick()
         presentPanel()
@@ -106,23 +121,23 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
     func start(hours: Int, lid: Bool, automatic:Bool = false) {
         guard process == nil else { return }
         duration = hours * 3600
-        if let problem = protection { message = "未启动 · " + problem; tick(); return }
+        if let problem = protection { message = L("未启动 · ", "Not started · ") + problem; tick(); return }
         let watch = (tracking || automatic) ? monitor : nil
         if let watch {
             do { _ = try watch.finished(at:Date()) }
-            catch { message = "读取任务失败，未启动"; tick(); return }
+            catch { message = L("读取任务失败，未启动", "Couldn’t read tasks. Session not started."); tick(); return }
             watch.idleSince = nil
             watch.lastProgress = Date()
             seen = watch.identities
-            if watch.count == 0 { message = "未发现 AI 任务。请先启动任务，或关闭跟踪。"; tick(); return }
+            if watch.count == 0 { message = L("未发现 AI 任务。请先启动任务，或关闭跟踪。", "No AI tasks found. Start a task or turn off tracking."); tick(); return }
         }
         let seconds = hours * 3600
         do {
             if lid {
-                guard disabled() == false else { message = "无法确认系统允许睡眠，未更改"; tick(); return }
-                if automatic && !Authorization.installed { message = "请先开启一次授权"; return }
+                guard disabled() == false else { message = L("无法确认系统允许睡眠，未更改", "Couldn’t verify sleep settings. No changes made."); tick(); return }
+                if automatic && !Authorization.installed { message = L("请先开启一次授权", "Set up one-time authorization first."); return }
                 guard automatic || confirmLid(hours:hours, requireAC:requireAC, taskCount:watch?.count ?? 0) else { return }
-                if let problem = protection { message = "未启动 · " + problem; tick(); return }
+                if let problem = protection { message = L("未启动 · ", "Not started · ") + problem; tick(); return }
                 let token = UUID().uuidString
                 let path = "/private/tmp/LidBrew-" + token
                 try FileManager.default.createDirectory(atPath:path,withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])
@@ -143,7 +158,7 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
                 deadline = Date().addingTimeInterval(Double(seconds))
             }
             tasks = watch
-        } catch { cleanup(); message = "启动失败 · " + error.localizedDescription }
+        } catch { cleanup(); message = L("启动失败 · ", "Couldn’t start · ") + error.localizedDescription }
         tick()
     }
 
@@ -182,7 +197,7 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
                 let current = monitor.identities
                 let fresh = !current.subtracting(seen).isEmpty
                 if fresh && unlimitedAC && Power.current()?.ac != true {
-                    message = "检测到 AI 任务 · 自动守护需要接电"
+                    message = L("检测到 AI 任务 · 自动守护需要接电", "AI task detected · Plug in for automatic mode")
                 } else if fresh {
                     seen = current
                     automaticBusy = true
@@ -192,14 +207,14 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
                     return
                 } else {
                     seen = current
-                    if current.isEmpty && message.contains("自动守护需要接电") { message = "待机 · 自动守护" }
+                    if current.isEmpty && message.contains(L("自动守护需要接电", "Plug in for automatic mode")) { message = L("待机 · 自动守护", "Idle · Automatic mode") }
                 }
-            } catch { message = "无法读取 AI 任务，已暂停自动启动" }
+            } catch { message = L("无法读取 AI 任务，已暂停自动启动", "Can’t read AI tasks. Automatic start paused.") }
         }
         if let p = process, !p.isRunning {
             let warning = marker != nil && disabled() != false
-            message = warning ? "请检查睡眠设置" : (p.terminationStatus == 0 || stopping ? "已结束 · 使用系统睡眠设置" : "未启动或已中断 · 请检查授权和电量")
-            if !warning, let reason { message = "已结束 · " + reason }
+            message = warning ? L("请检查睡眠设置", "Check sleep settings") : (p.terminationStatus == 0 || stopping ? L("已结束 · 使用系统睡眠设置", "Stopped · Normal sleep settings") : L("未启动或已中断 · 请检查授权和电量", "Session interrupted. Check power and permissions."))
+            if !warning, let reason { message = L("已结束 · ", "Stopped · ") + reason }
             let completed = completionPending && !quitting && p.terminationStatus == 0 && !warning && deadline != nil
             completionPending = false
             cleanup()
@@ -208,17 +223,17 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
                     let restored = disabled() == false
                     let stillDone = try monitor.finished(at:Date())
                     if CompletionPolicy.sleep(completed:stillDone,restored:restored,active:monitor.count,closed:lidSensor()) {
-                        message = try requestSleep() ? "已结束 · 已请求合盖睡眠" : "已恢复设置，睡眠请求失败"
+                        message = try requestSleep() ? L("已结束 · 已请求合盖睡眠", "Stopped · Sleep requested with lid closed") : L("已恢复设置，睡眠请求失败", "Sleep settings restored, but the sleep request failed.")
                     } else if monitor.count > 0 {
                         seen = []
-                        message = "检测到新任务，已取消睡眠"
-                    } else { message = "任务已结束 · 已恢复睡眠设置" }
-                } catch { message = "睡眠检查失败，未主动睡眠" }
+                        message = L("检测到新任务，已取消睡眠", "New task detected. Sleep canceled.")
+                    } else { message = L("任务已结束 · 已恢复睡眠设置", "Tasks ended · Sleep settings restored") }
+                } catch { message = L("睡眠检查失败，未主动睡眠", "Couldn’t verify conditions. Sleep not requested.") }
             }
             if warning {
                 let alert = NSAlert()
-                alert.messageText = "无法确认睡眠已恢复"
-                alert.informativeText = "请检查 pmset -g。若 SleepDisabled 为 1 且由本工具开启，请在终端执行 sudo pmset -a disablesleep 0"
+                alert.messageText = L("无法确认睡眠已恢复", "Couldn’t verify that sleep was restored")
+                alert.informativeText = L("请检查 pmset -g。若 SleepDisabled 为 1 且由本工具开启，请在终端执行 sudo pmset -a disablesleep 0", "Run pmset -g. If LidBrew left SleepDisabled at 1, run sudo pmset -a disablesleep 0 in Terminal.")
                 alert.runModal()
             }
             if quitting { NSApp.reply(toApplicationShouldTerminate: true); return }
@@ -232,17 +247,17 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
                         let now = Date()
                         if try watch.finished(at: now) {
                             completionPending = true
-                            reason = "AI 任务已结束"
+                            reason = L("AI 任务已结束", "AI tasks ended")
                         }
-                        else if unlimited && watch.stalled(at: now) { reason = "AI 任务已有 30 分钟无进展" }
+                        else if unlimited && watch.stalled(at: now) { reason = L("AI 任务已有 30 分钟无进展", "No AI progress for 30 minutes") }
                     } catch {
                         tasks = nil
-                        if unlimited { reason = "无法继续跟踪 AI 任务" }
+                        if unlimited { reason = L("无法继续跟踪 AI 任务", "AI task tracking unavailable") }
                         else { fallback = true }
                     }
                 }
                 if reason == nil, unlimited, let path = marker ?? openMarker, utimes(path,nil) != 0 {
-                    reason = "无法更新安全监测状态"
+                    reason = L("无法更新安全监测状态", "Couldn’t update the safety monitor")
                 }
                 if let tasks { seen = tasks.identities }
                 if reason != nil {
@@ -250,22 +265,22 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
                     return
                 }
             }
-            if stopping { message = "正在结束，请完成或取消授权…" }
-            else if marker != nil && disabled() != true { message = "等待授权或系统确认 · 请勿合盖" }
+            if stopping { message = L("正在结束，请完成或取消授权…", "Stopping · Approve or cancel the pending prompt") }
+            else if marker != nil && disabled() != true { message = L("等待授权或系统确认 · 请勿合盖", "Waiting for approval · Keep the lid open") }
             else if unlimited {
                 deadline = .distantFuture
-                message = (marker == nil ? "开盖模式" : "合盖模式") + (requireAC ? " · 不限时 · 拔电即停" : " · 不限时 · 允许电池供电")
+                message = (marker == nil ? L("开盖模式", "Open lid") : L("合盖模式", "Closed-lid mode")) + (requireAC ? L(" · 不限时 · 拔电即停", " · Unlimited · Stops when unplugged") : L(" · 不限时 · 允许电池供电", " · Unlimited · Battery allowed"))
             }
             else {
                 if deadline == nil { deadline = Date().addingTimeInterval(Double(duration)) }
                 let mins = max(0, Int(ceil(deadline!.timeIntervalSinceNow / 60)))
-                message = (marker == nil ? "开盖模式" : "合盖模式") + " · 剩余约 \(mins) 分钟"
+                message = (marker == nil ? L("开盖模式", "Open lid") : L("合盖模式", "Closed-lid mode")) + L(" · 剩余约 \(mins) 分钟", " · About \(mins) min left")
             }
         }
         if !stopping, let watch = tasks {
-            message += watch.count > 0 ? " · 跟踪 \(watch.count) 个任务" : " · 任务结束，等待 1 分钟"
+            message += watch.count > 0 ? L(" · 跟踪 \(watch.count) 个任务", " · Tasks: \(watch.count)") : L(" · 任务结束，等待 1 分钟", " · Tasks ended · Waiting 1 min")
         }
-        if fallback { message += " · 跟踪中断，按时限结束" }
+        if fallback { message += L(" · 跟踪中断，按时限结束", " · Tracking lost · Timer active") }
         let active = process != nil
         stopItem.isEnabled = active && !stopping
         stopItem.isHidden = !active

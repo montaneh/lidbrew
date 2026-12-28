@@ -71,6 +71,9 @@ struct Record: Codable, Identifiable {
     let start:Date
     let end:Date
     let result:String
+    var localizedResult:String {
+        result == "任务完成" ? L("任务完成","Completed") : L("任务中止","Interrupted")
+    }
     var duration:String {
         let s = max(0,Int(end.timeIntervalSince(start)))
         return String(format:"%02d:%02d:%02d",s/3600,s/60%60,s%60)
@@ -84,9 +87,24 @@ final class Journal: ObservableObject {
         UserDefaults.standard.set(try? JSONEncoder().encode(rows),forKey:"history")
         if UserDefaults.standard.bool(forKey:"notify") {
             let content = UNMutableNotificationContent()
-            content.title = "\(record.source) · \(record.result)"
-            content.body = "运行时长 \(record.duration)"
+            content.title = "\(record.source) · \(record.localizedResult)"
+            content.body = L("运行时长 \(record.duration)", "Duration: \(record.duration)")
             UNUserNotificationCenter.current().add(UNNotificationRequest(identifier:record.id.uuidString,content:content,trigger:nil))
         }
     }
+}
+
+enum AppLanguage {
+    static var code:String {
+        let choice = UserDefaults.standard.string(forKey:"interfaceLanguage") ?? "system"
+        if choice == "en" || choice == "zh-Hans" { return choice }
+        return Locale.preferredLanguages.first?.hasPrefix("zh") == true ? "zh-Hans" : "en"
+    }
+    static var locale:Locale { Locale(identifier:code) }
+    static func time(_ date:Date, day:Bool = false, seconds:Bool = false) -> String {
+        date.formatted(Date.FormatStyle(date:day ? .abbreviated : .omitted,time:seconds ? .standard : .shortened,locale:locale))
+    }
+}
+func L(_ zh:String, _ en:String) -> String {
+    AppLanguage.code == "zh-Hans" ? zh : en
 }

@@ -1,40 +1,40 @@
+<p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
+
 <p align="center">
-  <img src="Assets/LidBrew.png" width="132" alt="LidBrew 标志，戴橙色眼镜的眨眼人像和薄荷绿咖啡杯">
+  <img src="Assets/LidBrew.png" width="132" alt="LidBrew logo, a winking face in amber glasses with a mint coffee cup">
 </p>
 
 <h1 align="center">LidBrew</h1>
 
 <h3 align="center">Your agents need coffee. You need sleep.</h3>
 
-<p align="center">你的 AI 需要咖啡，而你需要睡眠。</p>
-
 <p align="center">
-  <a href="#安装">安装</a> · <a href="#第一次使用">第一次使用</a> · <a href="#自动守护">自动守护</a> · <a href="#常见问题">常见问题</a>
+  <a href="#install">Install</a> · <a href="#first-run">First run</a> · <a href="#automatic-mode">Automatic mode</a> · <a href="#faq">FAQ</a>
 </p>
 
-**LidBrew 是一款为 Codex 和 Claude Code 设计的 macOS 菜单栏工具。** 它让 MacBook 在合盖后继续运行，并根据你正在进行的 AI 任务决定何时结束唤醒。
+**LidBrew is a macOS menu bar app that keeps your MacBook awake while Codex and Claude Code work, even with the lid closed.**
 
-比如，睡前你让 Codex 重构一段代码，让 Claude Code 跑一组测试。你不知道它们需要 20 分钟还是 3 小时。选「不限时」，开启任务跟踪，LidBrew 就会等到最后一个已识别的任务结束。
+Say you ask Codex to refactor some code and Claude Code to run a test suite before bed. Will they need 20 minutes or three hours? Choose **Unlimited** and turn on **Track AI tasks**. LidBrew watches both sessions so you don't have to guess.
 
-**再等 60 秒**，如果没有新任务，LidBrew 会根据盖板状态做决定。
+When the last tracked task finishes or stops, LidBrew waits **60 seconds**.
 
-- **仍然合盖** → 恢复系统睡眠设置，主动请求 Mac 进入睡眠。
-- **已经开盖** → 只恢复系统睡眠设置，你可以继续工作。
-- **缓冲期内又有任务开始** → 取消倒计时，继续保持唤醒。
+- **Lid closed** → LidBrew restores your sleep settings and asks macOS to sleep.
+- **Lid open** → It restores your sleep settings and leaves you to keep working.
+- **Another task starts during the countdown** → It cancels the countdown and keeps your Mac awake.
 
 <p align="center">
-  <img src="Assets/Previews/home.png" width="47%" alt="浅色待机界面，选择时间上限、合盖、任务跟踪和供电方式">
-  <img src="Assets/Previews/active.png" width="47%" alt="深色运行界面，显示可以合盖、剩余时间和两个正在跟踪的 AI 任务">
+  <img src="Assets/Previews/home.png" width="47%" alt="Light mode showing the time limit, lid, task tracking and power controls">
+  <img src="Assets/Previews/active.png" width="47%" alt="Dark mode showing two active AI tasks and time remaining">
 </p>
 
 > [!IMPORTANT]
-> 合盖运行时，请把 MacBook 放在通风的硬质桌面上。**装包前请点「结束唤醒」，确认已恢复睡眠设置。** LidBrew 无法识别电脑是否已放入背包。
+> Keep your MacBook on a hard, well-ventilated surface. **Before packing it in a bag, click Stop and confirm that normal sleep settings have been restored.** LidBrew cannot detect a bag.
 
-## 安装
+## Install
 
-需要 **macOS 14 或更新版本**、Git 和 Swift 编译器。仓库提供源码，以下步骤会在你的 Mac 上构建应用。
+You'll need macOS 14 or later, Git and the Swift compiler. These instructions build the app from source on your Mac.
 
-如果还没有安装 Xcode 命令行工具，先在「终端」运行 `xcode-select --install`，等待安装完成。然后执行以下命令。
+If you don't have the Xcode Command Line Tools, run `xcode-select --install` in Terminal and finish the installation first.
 
 ```sh
 git clone https://github.com/montaneh/lidbrew.git
@@ -43,103 +43,107 @@ cd lidbrew
 open build/LidBrew.app
 ```
 
-构建产物是 `build/LidBrew.app`，使用本机临时签名，未经 Apple 公证。你可以把它移到「应用程序」文件夹。使用 Claude Code 时，建议先确定应用位置，再连接。
+The build produces a locally signed, unnotarized app at `build/LidBrew.app`. You can move it to Applications. If you use Claude Code, choose a permanent location before connecting it.
 
-## 第一次使用
+**Language** follows your system by default. Use the **…** menu to switch between English and Simplified Chinese, or go to **Settings & History → Settings → Language · 语言** to return to **System**. No restart is required.
 
-1. **启动一个 AI 任务。** Codex 会话可直接识别。使用 Claude Code 时，先在 LidBrew 的「设置与任务历史 → 设置 → 权限与连接」中点击「连接」，重启 Claude Code，再发起任务。
-2. **打开 LidBrew，选择运行条件。** 第一次建议接上电源，保留默认组合「不限时」「合盖后继续运行」「跟踪 AI 任务」「仅接电运行」。
-3. **点击「开始运行」。** 核对弹窗中的供电和停止条件。合盖运行需要管理员授权。
-4. **等到「可以合盖了」。** 确认界面显示的任务数符合预期，再按 <kbd>Control</kbd> + <kbd>Command</kbd> + <kbd>Q</kbd> 锁屏，合上电脑。
+## First run
 
-关闭主窗口后，LidBrew 会继续在菜单栏运行。点菜单栏图标可以查看状态、重新打开窗口或结束唤醒。**结束唤醒不会取消 AI 任务**，但 Mac 随后进入睡眠时，本地工作可能暂停。
+1. **Start an AI task.** LidBrew detects local Codex sessions directly. For Claude Code, open **Settings & History → Settings → Permissions & connections**, click **Connect**, restart Claude Code and start a new task.
+2. **Open LidBrew.** For a first run, plug in your MacBook and keep the defaults. Choose **Unlimited** with **Keep awake with lid closed**, **Track AI tasks** and **Power adapter only** on.
+3. **Click Start.** Review the power and stop conditions. Closed-lid operation requires administrator approval.
+4. **Wait for “Safe to close the lid.”** Check the number of tracked tasks. Lock your screen with <kbd>Control</kbd> + <kbd>Command</kbd> + <kbd>Q</kbd>, then close the lid.
 
-### 选哪种模式？
+Closing the window leaves LidBrew running in the menu bar. Click its icon to check your session, reopen the window or stop. **Stopping LidBrew doesn't cancel an AI task**, but local work may pause if your Mac sleeps.
 
-| 想做的事 | 推荐设置 |
+### Which settings should I use?
+
+| Goal | Settings |
 | --- | --- |
-| 让 AI 跑完再休息 | 选「不限时」，开启任务跟踪 |
-| 最多再跑 4 小时 | 选「4 小时」，开启跟踪。任务提前结束会提前释放唤醒，到达上限也会停止保护 |
-| 让屏幕熄灭，保持电脑工作 | 关闭「合盖后继续运行」，保持开盖，无需合盖授权 |
-| 没有电源，也想合盖运行 | 关闭「仅接电运行」。电池供电降至 20% 时停止保护 |
-| 下载文件、编译，或运行无法识别的任务 | 关闭「跟踪 AI 任务」，选 1、4、8 或 12 小时。若选不限时，请记得手动结束 |
+| Keep working until the agents finish | Choose **Unlimited** and enable tracking. |
+| Stay awake for up to four hours | Choose **4 hr** with tracking on. The session ends early if tasks finish, or at the time limit even if they're still running. |
+| Let the display go dark while the lid stays open | Turn off **Keep awake with lid closed**. No lid authorization is needed. |
+| Run on battery | Turn off **Power adapter only**. LidBrew stops keeping your Mac awake at 20% charge. |
+| Run a download, build or untracked job | Turn off **Track AI tasks** and choose 1, 4, 8 or 12 hours. With **Unlimited**, remember to stop manually. |
 
-## 自动守护
+## Automatic mode
 
-不想每次手动点击「开始运行」？打开右上角的**设置与任务历史**，开启「AI 任务开始时自动保持唤醒」。保持 LidBrew 运行，它会检测活跃任务和新会话。
+Open **Settings & History** and enable **Keep awake automatically when AI tasks start**. Leave LidBrew running so it can detect active sessions and new tasks.
 
-自动守护默认仅防止开盖时的空闲睡眠。要在合盖后继续运行，请先在「权限与连接」里完成**合盖一次授权**，再开启「自动守护时允许合盖」。
+By default, automatic mode prevents idle sleep with the lid open. For closed-lid use, set up **One-time lid authorization** under **Permissions & connections**, then enable **Allow closed-lid use in automatic mode**.
 
-自动守护使用不限时模式的供电偏好。重新启动应用时，不限时模式默认恢复为仅接电运行。手动停止后，同一个任务不会立刻重新触发守护。退出 LidBrew 后，自动守护也会停止。
+Automatic mode uses the power preference for **Unlimited**. On launch, Unlimited defaults to adapter power only. Stopping manually prevents the same task from immediately restarting a session. Quitting LidBrew ends automatic monitoring.
 
-### 温度、通知和历史
+### Temperature, notifications and history
 
-- **温度**　菜单栏显示可用芯片传感器中的最高读数。默认保护阈值为 85 ℃，可在 60–95 ℃ 之间调整。部分机型或系统版本可能不提供读数。
-- **通知**　在「温度与通知」里打开「任务结束通知」，并允许 macOS 发送通知。
-- **历史**　在「任务历史」查看最近 100 条记录，包括任务来源、结果、起止时间和运行时长。
+- **Temperature** — The menu bar shows the highest available chip sensor reading. The default cutoff is 85 °C, adjustable from 60 to 95 °C. Readings may be unavailable on some Mac models or macOS versions.
+- **Notifications** — Turn on **Notify when a task ends** and grant notification permission in macOS.
+- **History** — See the last 100 tracked tasks, including source, outcome, start and end times, and duration.
 
-## 常见问题
+## FAQ
 
-### 为什么「开始运行」是灰色的？
+### Why is Start dimmed?
 
-先看窗口顶部的供电提示。使用电池时，如果开启了「仅接电运行」，请接上电源或关闭该选项。
+Check the power status at the top of the window. If your Mac is on battery, plug it in or turn off **Power adapter only**.
 
-### 为什么没有找到任务？
+### Why can't LidBrew find my task?
 
-先确认 AI 正在执行任务。只打开聊天窗口不会产生运行中的任务。Claude Code 需要连接本地事件接口；如果移动过 LidBrew，请断开后在新位置重新连接。对于不支持的客户端，可以关闭跟踪并选择固定时长。
+Make sure your agent is actively working. An open chat window alone doesn't count. Claude Code requires the local event connection. If you moved LidBrew, disconnect and reconnect Claude Code from the new location. For unsupported clients, turn off tracking and choose a time limit.
 
-### 哪些任务可能被漏掉？
+### What could tracking miss?
 
-LidBrew 只能跟踪本机可识别的 Codex 和已接入的 Claude Code 事件。其他客户端、远程任务，以及 AI 启动后独立运行的后台进程可能不在统计内。**如果还有不能中断的本地工作，请在合盖前核对任务数，必要时改用定时模式。** 保持唤醒也无法解决网络断开、服务超时或等待人工确认的问题。
+LidBrew relies on local Codex logs and connected Claude Code events. Other clients, remote tasks and detached processes may be invisible. **Check the task count before closing the lid.** If other local work must keep running, consider a fixed timer with tracking off. Keeping your Mac awake cannot prevent network outages, service timeouts or pauses for human input.
 
-### 不限时会一直运行吗？
+### Does Unlimited mean forever?
 
-仍有保护条件。拔电（开启仅接电时）、低电量、温度达到阈值、系统报告严重过热或无法确认供电安全时，LidBrew 会解除防睡眠。不限时并开启任务跟踪时，读取事件失败或连续 30 分钟没有识别到进展也会结束保护。长时间静默的任务可能被提前判定为停滞，持续产生输出的异常循环也可能继续运行。
+Power and thermal protections still apply. LidBrew releases its sleep restriction if you unplug while adapter-only mode is on, the battery runs low, power status is unknown, the temperature reaches your cutoff, or macOS reports serious or critical thermal pressure.
 
-### 如何确认 Mac 真的睡着了？
+With Unlimited and tracking enabled, a tracking error or 30 minutes without recognizable progress also ends the session. A quiet, long-running task can look stalled. A loop that keeps producing output may look active.
 
-开盖后，在终端运行以下命令，查看合盖期间是否有进入睡眠及唤醒记录。
+### How can I tell if my Mac actually slept?
+
+After reopening the lid, check the sleep and wake entries in Terminal.
 
 ```sh
 pmset -g log | grep -E 'Entering Sleep state|Wake from' | tail -10
 ```
 
-`SleepDisabled = 0` 只表示系统允许睡眠。实际是否睡眠以系统日志为准。手动结束、到达时限、保护触发或盖板状态不明时，LidBrew 不主动请求睡眠。
+`SleepDisabled = 0` means sleep is allowed. The power log shows whether it happened. LidBrew doesn't explicitly request sleep after a manual stop, a timeout, a safety cutoff or an inconclusive lid check.
 
-## 权限与隐私
+## Permissions and privacy
 
 <details>
-<summary>任务跟踪会读取和保存什么？</summary>
+<summary>What does task tracking read and store?</summary>
 
-- **Codex**　从 `~/.codex/sessions` 中最近 24 小时有更新的 rollout 日志识别任务，跟踪期间增量读取并发现新会话。识别依赖本地日志格式。
-- **Claude Code**　连接时向 `~/.claude/settings.json` 合并 [Claude Code hooks](https://code.claude.com/docs/en/hooks)。事件记录保存在 `~/Library/Application Support/LidBrew/Events`，只包含会话标识、事件类型和时间。断开连接只移除接入配置，不删除已有记录。
-- LidBrew 在本机处理任务事件，不上传或另存对话内容和工具输入。任务历史仅保留最近 100 条，事件文件单独存放。
+- **Codex** — LidBrew looks for rollout logs updated in the last 24 hours under `~/.codex/sessions`. It reads new events incrementally and discovers new sessions. Detection depends on the local log format.
+- **Claude Code** — Connecting merges [Claude Code hooks](https://code.claude.com/docs/en/hooks) into `~/.claude/settings.json`. Event files under `~/Library/Application Support/LidBrew/Events` contain only session IDs, event types and timestamps. Disconnecting removes the integration and leaves existing records in place.
+- LidBrew processes events locally. It doesn't upload or keep separate copies of conversations or tool inputs. The history view retains 100 records. Event files are stored separately.
 
 </details>
 
 <details>
-<summary>为什么需要管理员权限？一次授权做了什么？</summary>
+<summary>Why does closed-lid mode require administrator approval?</summary>
 
-开盖模式使用 `caffeinate -i` 防止空闲睡眠。合盖模式通过 `pmset -a disablesleep 1` 暂时关闭全系统睡眠，结束时恢复为 0。若系统原本已经禁用睡眠，LidBrew 会拒绝接管。请避免同时使用其他修改该设置的工具。
+Open-lid mode uses `caffeinate -i` to prevent idle sleep. Closed-lid mode temporarily disables system-wide sleep with `pmset -a disablesleep 1` and restores it to 0 when the session ends. LidBrew refuses to take over if sleep is already disabled. Avoid running other utilities that change this setting at the same time.
 
-手动模式可以逐次授权。可选的一次授权会在 `/Library/PrivilegedHelperTools` 下安装由 root 持有的专用守护脚本，在 `/private/etc/sudoers.d` 下添加限定当前用户的规则。**同一账户下的其他程序也能免密调用该固定脚本**，该规则不授予任意命令的管理员权限。
+You can approve manual sessions individually. Optional one-time authorization installs a root-owned helper in `/Library/PrivilegedHelperTools` and a user-specific rule under `/private/etc/sudoers.d`. **Other programs running under your account can invoke this fixed helper without a password.** The rule does not grant general administrator access.
 
-守护程序检查应用进程、运行标记和供电。不限时模式下，约 60 秒未收到应用心跳时会尝试恢复设置。若更新涉及守护脚本，请先撤销再重新授权。
+The helper checks the app process, session marker and power source. In Unlimited mode it attempts to restore sleep settings after approximately 60 seconds without an app heartbeat. If an update changes the helper, revoke and set up authorization again.
 
 </details>
 
 <details>
-<summary>如何卸载或恢复异常退出后的睡眠设置？</summary>
+<summary>How do I uninstall LidBrew or recover after a crash?</summary>
 
-先结束唤醒。如果启用过 Claude Code 或一次授权，请在「权限与连接」中断开 Claude Code、撤销授权，然后退出并移除应用。
+Stop the session. Disconnect Claude Code and revoke one-time authorization in **Permissions & connections** if you enabled them. Then quit and remove the app.
 
-异常断电或守护程序被强制终止时，运行 `pmset -g` 检查 `SleepDisabled`。仅在确认是 LidBrew 遗留的值为 1 时，运行 `sudo pmset -a disablesleep 0`，然后再次检查。
+If the Mac lost power or the helper was forcibly terminated, check `SleepDisabled` with `pmset -g`. Only if you confirm that LidBrew left it at 1, run `sudo pmset -a disablesleep 0` and check again.
 
 </details>
 
-## 开发与验证
+## Development and testing
 
-在仓库根目录构建并运行测试。
+Run these commands from the repository root.
 
 ```sh
 ./build.sh
@@ -149,4 +153,4 @@ bash test.sh
 bash integration-test.sh
 ```
 
-`test.sh` 模拟供电和守护逻辑。`integration-test.sh` 会短暂创建防空闲睡眠断言，使用模拟的盖板状态和睡眠调用，不会让 Mac 真的睡眠。实机验证时请先保存其他工作，用短任务测试，并在开盖后核对系统日志。
+`test.sh` simulates power and watchdog behavior. `integration-test.sh` briefly prevents idle sleep and uses simulated lid readings and sleep calls. It won't put your Mac to sleep. For a physical test, save other work, run a short task and check the power log after reopening the lid.

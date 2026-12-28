@@ -4,8 +4,8 @@ import UserNotifications
 extension Keeper {
     @objc func showSettings() {
         if settings == nil {
-            let window = NSWindow(contentRect:NSRect(x:0,y:0,width:488,height:620),styleMask:[.titled,.closable,.miniaturizable],backing:.buffered,defer:false)
-            window.title = "LidBrew · 设置与任务历史"
+            let window = NSWindow(contentRect:NSRect(x:0,y:0,width:488,height:662),styleMask:[.titled,.closable,.miniaturizable],backing:.buffered,defer:false)
+            window.title = L("LidBrew · 设置与任务历史", "LidBrew · Settings & History")
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden
             window.isReleasedWhenClosed = false
@@ -26,6 +26,7 @@ struct Preferences: View {
     @AppStorage("threshold") var threshold = 85
     @AppStorage("notify") var notify = false
     @AppStorage("claude") var claude = false
+    @AppStorage("interfaceLanguage") var language = "system"
     @State var installed = Authorization.installed
     @State var feedback = ""
     @State var tab = 0
@@ -38,53 +39,62 @@ struct Preferences: View {
                 Brew.mark(44)
                 Text("LidBrew").font(.system(size:19,weight:.bold,design:.rounded))
                 Spacer()
-                Picker("页面",selection:$tab) {
-                    Text("设置").tag(0)
-                    Text("任务历史").tag(1)
+                Picker(L("页面", "View"),selection:$tab) {
+                    Text(L("设置", "Settings")).tag(0)
+                    Text(L("任务历史", "History")).tag(1)
                 }.labelsHidden().pickerStyle(.segmented).frame(width:195)
             }.padding(.horizontal,22)
             if tab == 0 {
+                HStack {
+                    Label("Language · 语言",systemImage:"globe")
+                    Spacer()
+                    Picker("Language · 语言",selection:$language) {
+                        Text(L("跟随系统","System")).tag("system")
+                        Text("English").tag("en")
+                        Text("简体中文").tag("zh-Hans")
+                    }.labelsHidden().pickerStyle(.segmented).frame(width:238)
+                }.padding(.horizontal,24)
                 Form {
-                    Section("自动守护") {
-                        Toggle("AI 任务开始时自动保持唤醒",isOn:$automatic)
-                        Toggle("自动守护时允许合盖",isOn:$autoLid).disabled(!installed || !automatic)
-                        Text(!automatic ? "运行期间自动检测 Codex 和已连接的 Claude Code 任务。" : !installed ? "目前仅支持开盖。请先在下方完成合盖授权。" : "使用不限时模式的供电设置。任务结束 1 分钟后恢复睡眠。").font(.callout).foregroundStyle(.secondary)
+                    Section(L("自动守护", "Automatic mode")) {
+                        Toggle(L("AI 任务开始时自动保持唤醒", "Keep awake automatically when AI tasks start"),isOn:$automatic)
+                        Toggle(L("自动守护时允许合盖", "Allow closed-lid use in automatic mode"),isOn:$autoLid).disabled(!installed || !automatic)
+                        Text(!automatic ? L("运行期间自动检测 Codex 和已连接的 Claude Code 任务。", "Detect Codex and connected Claude Code tasks while LidBrew is running.") : !installed ? L("目前仅支持开盖。请先在下方完成合盖授权。", "Open lid only. Set up one-time authorization below first.") : L("使用不限时模式的供电设置。任务结束 1 分钟后恢复睡眠。", "Uses unlimited power settings. Sleep settings return one minute after tasks finish.")).font(.callout).foregroundStyle(.secondary)
                     }
-                    Section("温度与通知") {
+                    Section(L("温度与通知", "Temperature & notifications")) {
                         TimelineView(.periodic(from:Date(),by:3)) { _ in
-                            LabeledContent("芯片传感器最高读数",value:keeper.temperature.map { String(format:"%.1f ℃",$0) } ?? "暂无读数")
+                            LabeledContent(L("芯片传感器最高读数", "Hottest chip sensor"),value:keeper.temperature.map { String(format:"%.1f ℃",$0) } ?? L("暂无读数", "Unavailable"))
                         }
-                        Picker("停止保持唤醒的温度",selection:$threshold) {
+                        Picker(L("停止保持唤醒的温度", "Stop keeping awake at"),selection:$threshold) {
                             ForEach(Array(stride(from:60,through:95,by:5)),id:\.self) { Text("\($0) ℃").tag($0) }
                         }
-                        Toggle("任务结束通知",isOn:Binding(get:{notify},set:{ enabled in
+                        Toggle(L("任务结束通知", "Notify when a task ends"),isOn:Binding(get:{notify},set:{ enabled in
                             if !enabled { notify = false; return }
                             UNUserNotificationCenter.current().requestAuthorization(options:[.alert,.sound]) { ok,_ in
                                 DispatchQueue.main.async {
                                     notify = ok
-                                    feedback = ok ? "已开启任务通知" : "请在系统设置中允许 LidBrew 通知"
+                                    feedback = ok ? L("已开启任务通知", "Task notifications enabled") : L("请在系统设置中允许 LidBrew 通知", "Allow LidBrew notifications in System Settings.")
                                 }
                             }
                         }))
                     }
-                    Section("权限与连接") {
+                    Section(L("权限与连接", "Permissions & connections")) {
                         HStack {
-                            Text("合盖一次授权")
+                            Text(L("合盖一次授权", "One-time lid authorization"))
                             Spacer()
-                            Button(installed ? "撤销授权…" : "设置授权…") { confirming = true }
+                            Button(installed ? L("撤销授权…", "Revoke…") : L("设置授权…", "Set up…")) { confirming = true }
                         }
                         HStack {
                             Text("Claude Code")
                             Spacer()
-                            Button(claude ? "断开" : "连接…") {
+                            Button(claude ? L("断开", "Disconnect") : L("连接…", "Connect…")) {
                                 do {
                                     try Claude.update(!claude)
                                     claude.toggle()
-                                    feedback = claude ? "已连接，请重启 Claude Code" : "已断开 Claude Code"
-                                } catch { feedback = "无法更新 Claude 设置，请检查文件格式和权限" }
+                                    feedback = claude ? L("已连接，请重启 Claude Code", "Connected. Restart Claude Code.") : L("已断开 Claude Code", "Claude Code disconnected")
+                                } catch { feedback = L("无法更新 Claude 设置，请检查文件格式和权限", "Couldn’t update Claude settings. Check file format and permissions.") }
                             }
                         }
-                        Text("连接将更新 Claude 设置。只记录会话标识、事件和时间。").font(.callout).foregroundStyle(.secondary)
+                        Text(L("连接将更新 Claude 设置。只记录会话标识、事件和时间。", "Updates Claude settings. Stores only session IDs, events and times.")).font(.callout).foregroundStyle(.secondary)
                     }
                 }.formStyle(.grouped).scrollContentBackground(.hidden).tint(Brew.green)
                 .disabled(pending)
@@ -94,30 +104,32 @@ struct Preferences: View {
                     Spacer()
                     VStack(spacing:12) {
                         Image(systemName:"clock.arrow.circlepath").font(.system(size:32)).foregroundStyle(Brew.green)
-                        Text("还没有任务记录").font(.title3.bold())
-                        Text("开启任务跟踪后，在这里查看已结束的任务和用时。").foregroundStyle(.secondary)
+                        Text(L("还没有任务记录", "No tasks yet")).font(.title3.bold())
+                        Text(L("开启任务跟踪后，在这里查看已结束的任务和用时。", "Enable task tracking to see finished tasks and durations here.")).foregroundStyle(.secondary)
                     }.padding(26).soft()
                     Spacer()
                 } else {
                     List(journal.rows) { row in
                         HStack {
                             VStack(alignment:.leading,spacing:4) {
-                                Text(row.source + " · " + row.result).fontWeight(.medium)
-                                Text(row.start.formatted(date:.abbreviated,time:.standard) + " – " + row.end.formatted(date:.omitted,time:.standard)).font(.caption).foregroundStyle(.secondary)
+                                Text(row.source + " · " + row.localizedResult).fontWeight(.medium)
+                                Text(AppLanguage.time(row.start,day:true,seconds:true) + " – " + AppLanguage.time(row.end,seconds:true)).font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
                             Text(row.duration).monospacedDigit()
                         }.padding(.vertical,4)
                     }.scrollContentBackground(.hidden)
                 }
-                Text("本机保留最近 100 条，不记录对话内容。").foregroundStyle(.secondary)
+                Text(L("本机保留最近 100 条，不记录对话内容。", "Last 100 tasks on this Mac. Conversations are not saved.")).foregroundStyle(.secondary)
             }
-        }.padding(.vertical,15).frame(width:488,height:620)
+        }.padding(.vertical,15).frame(width:488,height:662)
         .background(BrewSurface())
-        .alert(installed ? "撤销一次授权？" : "允许此账户免重复授权？",isPresented:$confirming) {
-            Button("取消",role:.cancel) {}
-            Button(installed ? "撤销" : "继续授权") {
-                guard keeper.process == nil else { feedback = "请先结束当前运行"; return }
+        .environment(\.locale,AppLanguage.locale)
+        .onChange(of:language) { _,_ in feedback = ""; keeper.refreshLanguage() }
+        .alert(installed ? L("撤销一次授权？", "Revoke one-time authorization?") : L("允许此账户免重复授权？", "Allow future sessions without a password?"),isPresented:$confirming) {
+            Button(L("取消", "Cancel"),role:.cancel) {}
+            Button(installed ? L("撤销", "Revoke") : L("继续授权", "Continue")) {
+                guard keeper.process == nil else { feedback = L("请先结束当前运行", "Stop the current session first."); return }
                 pending = true
                 let enable = !installed
                 DispatchQueue.global().async {
@@ -126,12 +138,12 @@ struct Preferences: View {
                         installed = Authorization.installed
                         if !installed { autoLid = false }
                         pending = false
-                        feedback = success ? "合盖权限已更新" : "未完成授权，请检查系统权限"
+                        feedback = success ? L("合盖权限已更新", "Lid permissions updated") : L("未完成授权，请检查系统权限", "Authorization failed. Check system permissions.")
                     }
                 }
             }
         } message: {
-            Text(installed ? "移除专用程序和 sudoers 规则，关闭自动合盖。" : "需管理员确认。安装专用守护程序和当前账户的 sudoers 规则。此账户下的程序可免密调用该守护程序控制防睡眠，不授予通用管理员权限。可以在这里撤销。")
+            Text(installed ? L("移除专用程序和 sudoers 规则，关闭自动合盖。", "Remove the helper and sudoers rule and turn off automatic closed-lid use.") : L("需管理员确认。安装专用守护程序和当前账户的 sudoers 规则。此账户下的程序可免密调用该守护程序控制防睡眠，不授予通用管理员权限。可以在这里撤销。", "Requires administrator approval. Installs a helper and a sudoers rule for this account. Other apps under this account can run the helper without a password to control sleep. This does not grant general administrator access. Revoke it here at any time."))
         }
     }
 }
