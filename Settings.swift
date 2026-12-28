@@ -161,7 +161,9 @@ struct ClientSettings: View {
         if !AXIsProcessTrusted() { return L("请在辅助功能中允许 LidBrew","Allow LidBrew in Accessibility") }
         switch monitor.states[client] {
         case .busy: return L("生成中","Generating")
-        case .idle: return L("未检测到生成","No generation detected")
+        case .idle:
+            if client == .grok { return L("无生成信号，长任务请用手动守护","No signal. Use Manual for long tasks.") }
+            return L("未检测到生成","No generation detected")
         case .closed: return L("未运行","Not running")
         case .unavailable: return L("无法读取，请打开聊天窗口","Cannot read chat. Open its window")
         case nil: return L("检测中…","Checking…")

@@ -58,6 +58,10 @@ enum Signal:Equatable {
         "stop generating","stop response","stop generating response","stop responding","stop generation","stop task","stop agent","stop streaming","stop thinking","stop running","stop answer","stop reply","interrupt agent","cancel generation",
         "停止生成","停止回答","停止回复","停止响应","停止回覆","停止輸出","停止输出","停止思考","停止推理","停止任务","停止运行","停止本次回答","终止生成","停止回應","停止產生","停止作答","停止执行","中断生成"
     ]
+    static func doubaoGenerating(_ classes:[String]) -> Bool {
+        classes.contains { $0.hasPrefix("to-bottom-button-") } &&
+        classes.contains { $0.hasPrefix("loading-") }
+    }
     static func isStop(_ label:String) -> Bool {
         var s = label.trimmingCharacters(in:.whitespacesAndNewlines).lowercased()
         for suffix in [" (esc)"," (escape)","（esc）","-button","_button","button"] where s.hasSuffix(suffix) { s.removeLast(suffix.count) }
@@ -118,6 +122,10 @@ enum DesktopProbe {
                     guard AXUIElementCopyMultipleAttributeValues(e,["AXRole","AXChildren"] as CFArray,[],&pair) == .success,
                           let data = pair as? [Any], data.count == 2, let role = data[0] as? String else { return .unavailable }
                     if ["AXTextArea","AXTextField","AXComboBox"].contains(role) { composer = true }
+                    // Doubao exposes its reply spinner on the conversation scroll control.
+                    if client == .doubao && role == "AXGroup",
+                       let classes = attribute(e,"AXDOMClassList") as? [String],
+                       Signal.doubaoGenerating(classes) { return .busy }
                     if role == "AXButton" {
                         for key in ["AXDescription","AXTitle","AXHelp","AXIdentifier"] {
                             guard let text = attribute(e,key) as? String, text.count < 64 else { continue }

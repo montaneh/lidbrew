@@ -136,6 +136,9 @@ import Foundation
         try emitHook("Stop")
         precondition(ag.count == 0)
         precondition(Signal.isStop("停止生成") && Signal.isStop("Stop response") && !Signal.isStop("取消置顶") && !Signal.isStop("Stop sharing"))
+        precondition(Signal.doubaoGenerating(["to-bottom-button-abc","loading-xyz"]))
+        precondition(!Signal.doubaoGenerating(["to-bottom-button-abc"]))
+        precondition(!Signal.doubaoGenerating(["loading-xyz","other"]))
         var activity = DesktopActivity()
         for signal:Signal in [.busy,.idle,.idle,.unavailable,.idle,.idle] {
             precondition(activity.update(signal,now:start,source:"Gemini") == nil)

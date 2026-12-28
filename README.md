@@ -54,6 +54,8 @@ The build produces a locally signed, unnotarized app at `build/LidBrew.app`. You
 - **Antigravity** — Connect, then restart the client. LidBrew registers [hooks](https://antigravity.google/docs/hooks/?tab=ide) in `~/.gemini/config/hooks.json` and stores only conversation IDs, event types and times. Disconnect before moving or uninstalling LidBrew.
 - **Grok Bot, Gemini and Doubao for Mac (experimental)** — Enable each app and grant LidBrew Accessibility access. Keep the chat visible. LidBrew checks control structure and button metadata without reading input values or capturing screenshots. Each app counts as one task at most. Switching chats, hiding windows, locking the screen or UI changes can cause missed activity. Verify detection before closing the lid. Use a timer for critical work.
 
+Grok Bot may expose no generation control while waiting for a reply. If Generating never appears, choose Manual, turn off Track AI tasks, select a time limit and start manually. Protection then ends on the timer rather than on reply completion.
+
 Three consecutive idle or exited samples end desktop tracking. If an enabled app is unreadable, LidBrew restores sleep settings without explicitly requesting sleep when protection ends. A persistent stop button alone does not reset the 30-minute inactivity safeguard in Unlimited mode.
 
 **Manual start** — Choose **Manual** on the main screen to set a time limit. Choose **Automatic** to return to the default. Switching modes during a session takes effect when the session ends. Turn off **Track AI tasks** to start without an active task.
