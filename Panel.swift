@@ -7,6 +7,7 @@ final class Display: ObservableObject {
     @Published var stopping = false
     @Published var lid = true
     @Published var hours = 1
+    var unlimited: Bool { hours == 0 }
     @Published var tracking = false
     @Published var plugged = false
     @Published var note = ""
@@ -66,6 +67,7 @@ final class Display: ObservableObject {
         if scanning { return "正在检查运行条件…" }
         if !running { return lid ? "屏幕熄灭后，任务也能继续运行。" : "屏幕可以熄灭，合盖后 Mac 仍会睡眠。" }
         guard let end else { return "请在系统窗口中完成管理员授权。" }
+        if unlimited { return "∞  不限时 · 拔掉电源后停止" }
         let minutes = max(0,Int(ceil(end.timeIntervalSince(now)/60)))
         let left = minutes >= 60 ? "\(minutes / 60) 小时" + (minutes % 60 == 0 ? "" : " \(minutes % 60) 分钟") : "\(minutes) 分钟"
         return "剩余 " + left + " · " + end.formatted(date:.omitted,time:.shortened) + " 结束"
@@ -105,10 +107,10 @@ struct Controls: View {
             ZStack {
                 Circle().fill(tint.opacity(0.11))
                 Circle().stroke(tint.opacity(0.15),lineWidth:3)
-                if model.running {
+                if model.running && !model.unlimited {
                     Circle().trim(from:0,to:model.progress).stroke(tint,style:StrokeStyle(lineWidth:3,lineCap:.round)).rotationEffect(.degrees(-90))
                 }
-                Image(systemName:model.running ? "cup.and.saucer.fill" : "cup.and.saucer")
+                Image(systemName:model.unlimited ? "infinity" : (model.running ? "cup.and.saucer.fill" : "cup.and.saucer"))
                     .font(.system(size:35,weight:.medium)).foregroundStyle(tint.gradient)
             }.frame(width:78,height:78).accessibilityHidden(true)
             Text(model.title).font(.system(size:25,weight:.semibold)).padding(.top,15)
@@ -121,11 +123,11 @@ struct Controls: View {
                         Label("约 \(max(0,Int(ceil(grace.timeIntervalSince(model.now))))) 秒后恢复系统睡眠设置",systemImage:"moon")
                     } else if let count = model.count {
                         Label("正在跟踪 \(count) 个 Codex 任务",systemImage:"terminal")
-                        Text("全部结束 1 分钟后恢复系统睡眠设置。").font(.callout).foregroundStyle(.secondary)
+                        Text(model.unlimited ? "全部结束 1 分钟后或 30 分钟无进展时停止。" : "全部结束 1 分钟后恢复系统睡眠设置。").font(.callout).foregroundStyle(.secondary)
                     } else {
-                        Label(model.fallback ? "跟踪中断，按时限结束" : "按设定时长结束",systemImage:"clock")
+                        Label(model.unlimited ? "未跟踪任务，请手动结束" : (model.fallback ? "跟踪中断，按时限结束" : "按设定时长结束"),systemImage:"clock")
                     }
-                    if model.plugged { Label("断开电源后结束",systemImage:"powerplug") }
+                    if model.plugged || model.unlimited { Label("断开电源后结束",systemImage:"powerplug") }
                 }.labelStyle(.titleAndIcon).frame(maxWidth:.infinity,alignment:.leading).padding(20).background(.background.opacity(0.65),in:RoundedRectangle(cornerRadius:18))
             } else {
                 HStack {
@@ -133,21 +135,23 @@ struct Controls: View {
                     Spacer()
                     Picker("时间上限",selection:$model.hours) {
                         ForEach([1,4,8,12],id:\.self) { Text("\($0) 小时").tag($0) }
-                    }.labelsHidden().pickerStyle(.segmented).frame(width:270)
+                        Text("∞").tag(0).accessibilityLabel("不限时")
+                    }.labelsHidden().pickerStyle(.segmented).frame(width:304)
                 }.padding(.bottom,15)
                 VStack(spacing:0) {
                     row("laptopcomputer","合盖后继续运行","需管理员授权，合盖时请保持通风",$model.lid)
                     Divider().padding(.leading,35)
-                    row("terminal","跟踪 Codex 任务","当前任务全部结束 1 分钟后停止",Binding(get:{ model.tracking },set:{ model.option("codex",$0) }))
+                    row("terminal","跟踪 Codex 任务",model.unlimited ? "任务结束或 30 分钟无进展时停止" : "当前任务全部结束 1 分钟后停止",Binding(get:{ model.tracking },set:{ model.option("codex",$0) }))
                     Divider().padding(.leading,35)
-                    row("powerplug","仅接电时运行","拔掉电源后停止",Binding(get:{ model.plugged },set:{ model.option("requireAC",$0) }))
+                    row("powerplug","仅接电时运行",model.unlimited ? "不限时模式必须接电，拔电即停" : "拔掉电源后停止",Binding(get:{ model.unlimited || model.plugged },set:{ model.option("requireAC",$0) }))
+                        .disabled(model.unlimited)
                 }.padding(.horizontal,15).padding(.vertical,3).background(.background.opacity(0.75),in:RoundedRectangle(cornerRadius:18))
             }
             Spacer(minLength:12)
             if !model.note.isEmpty {
                 Text(model.note).font(.callout).multilineTextAlignment(.center).foregroundStyle(model.note.hasPrefix("已结束") ? Color.secondary : .orange).fixedSize(horizontal:false,vertical:true)
             } else {
-                Label("系统过热或使用电池且电量 ≤ 20% 时停止",systemImage:"shield.checkered").font(.callout).foregroundStyle(.secondary)
+                Label(model.unlimited ? "过热时停止 · 放入包中前请先结束运行" : "系统过热或使用电池且电量 ≤ 20% 时停止",systemImage:"shield.checkered").font(.callout).foregroundStyle(.secondary)
             }
             Button(action:model.perform) {
                 Text(model.running ? "结束并恢复睡眠设置" : "保持唤醒").font(.headline).frame(maxWidth:.infinity).frame(height:28)
@@ -155,6 +159,9 @@ struct Controls: View {
                 .disabled(model.stopping || model.scanning).padding(.top,14)
         }.padding(.horizontal,26).padding(.bottom,24).padding(.top,12)
         .frame(width:426,height:520)
+        .onChange(of:model.hours) { _,_ in
+            if !model.running { model.keeper?.message = "待机"; model.note = "" }
+        }
         .overlay(alignment:.topTrailing) {
             Menu {
                 Button("退出 LidKeeper") { NSApp.terminate(nil) }.keyboardShortcut("q")

@@ -42,7 +42,9 @@ final class Keeper: NSObject, NSApplicationDelegate {
     var tasks: Tasks?
     var reason: String?
     var requireAC: Bool { UserDefaults.standard.bool(forKey: "requireAC") }
-    var protection: String? { risk(ProcessInfo.processInfo.thermalState, Power.current(), requireAC) }
+    var unlimited: Bool { duration == 0 }
+    var openMarker: String?
+    var protection: String? { risk(ProcessInfo.processInfo.thermalState, Power.current(), unlimited || requireAC) }
 
     var stopItem = NSMenuItem()
     var process: Process?
@@ -74,6 +76,7 @@ final class Keeper: NSObject, NSApplicationDelegate {
 
     func start(hours: Int, lid: Bool) {
         guard process == nil else { return }
+        duration = hours * 3600
         if let problem = protection { message = "未启动 · " + problem; tick(); return }
         let watch = tracking ? Tasks() : nil
         if let watch {
@@ -81,13 +84,15 @@ final class Keeper: NSObject, NSApplicationDelegate {
             if watch.count == 0 { message = "未发现 Codex 任务。请先启动任务，或关闭跟踪。"; tick(); return }
         }
         let seconds = hours * 3600
-        duration = seconds
         do {
             if lid {
                 guard disabled() == false else { message = "无法确认系统允许睡眠，未更改"; tick(); return }
                 let alert = NSAlert()
-                alert.messageText = "合盖运行 \(hours) 小时？"
+                alert.messageText = unlimited ? "合盖运行，不设时限？" : "合盖运行 \(hours) 小时？"
                 alert.informativeText = "将暂时关闭全系统睡眠。请接电、保持通风，切勿放入包中。电池供电降至 20% 时结束。授权后等窗口显示「可以合盖了」再合盖。请先手动锁屏。"
+                if unlimited {
+                    alert.informativeText = "仅接电时保持唤醒，拔电或过热后停止。装包前请先结束并确认睡眠已恢复。请锁屏并保持通风。" + (tracking ? "跟踪异常或 30 分钟无进展也会停止。" : "未跟踪任务，需手动结束。")
+                }
                 alert.addButton(withTitle: "继续授权")
                 alert.addButton(withTitle: "取消")
                 NSApp.activate(ignoringOtherApps: true)
@@ -97,9 +102,15 @@ final class Keeper: NSObject, NSApplicationDelegate {
                 try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: false)
                 marker = path
                 let script = guardScript.replacingOccurrences(of: "'", with: "'\\''")
-                let command = "/bin/bash -c '\(script)' guard \(path) \(getpid()) \(seconds) \(requireAC ? 1 : 0)"
+                let command = "/bin/bash -c '\(script)' guard \(path) \(getpid()) \(seconds) \((unlimited || requireAC) ? 1 : 0)"
                 let apple = "on run argv\n do shell script (item 1 of argv) with administrator privileges\nend run"
                 process = try run("/usr/bin/osascript", ["-e", apple, command])
+            } else if unlimited {
+                let path = "/private/tmp/LidKeeper-" + UUID().uuidString
+                try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: false)
+                openMarker = path
+                process = try run("/bin/bash", ["-c",guardScript,"guard",path,String(getpid()),"0","1","open"])
+                deadline = .distantFuture
             } else {
                 process = try run("/usr/bin/caffeinate", ["-i", "-t", String(seconds), "-w", String(getpid())])
                 deadline = Date().addingTimeInterval(Double(seconds))
@@ -110,11 +121,12 @@ final class Keeper: NSObject, NSApplicationDelegate {
     }
 
     func cleanup() {
-        if let path = marker { _ = rmdir(path) }
+        if let path = marker ?? openMarker { _ = rmdir(path) }
         tasks = nil
         fallback = false
         reason = nil
         marker = nil
+        openMarker = nil
         process = nil
         deadline = nil
         stopping = false
@@ -122,7 +134,7 @@ final class Keeper: NSObject, NSApplicationDelegate {
 
     @objc func stop() {
         stopping = true
-        if let path = marker { _ = rmdir(path) }
+        if let path = marker ?? openMarker { _ = rmdir(path) }
         else if process?.isRunning == true { process?.terminate() }
         tick()
     }
@@ -146,16 +158,26 @@ final class Keeper: NSObject, NSApplicationDelegate {
                 reason = protection
                 if reason == nil, let watch = tasks {
                     do {
-                        if try watch.finished(at: Date()) { reason = "Codex 任务已结束" }
+                        let now = Date()
+                        if try watch.finished(at: now) { reason = "Codex 任务已结束" }
+                        else if unlimited && watch.stalled(at: now) { reason = "Codex 已有 30 分钟无进展" }
                     } catch {
                         tasks = nil
-                        fallback = true
+                        if unlimited { reason = "无法继续跟踪 Codex" }
+                        else { fallback = true }
                     }
+                }
+                if reason == nil, unlimited, let path = marker ?? openMarker, utimes(path,nil) != 0 {
+                    reason = "无法更新安全监测状态"
                 }
                 if reason != nil { stop(); return }
             }
             if stopping { message = "正在结束，请完成或取消授权…" }
             else if marker != nil && disabled() != true { message = "等待授权或系统确认 · 请勿合盖" }
+            else if unlimited {
+                deadline = .distantFuture
+                message = (marker == nil ? "开盖模式" : "合盖模式") + " · 不限时 · 拔电即停"
+            }
             else {
                 if deadline == nil { deadline = Date().addingTimeInterval(Double(duration)) }
                 let mins = max(0, Int(ceil(deadline!.timeIntervalSinceNow / 60)))

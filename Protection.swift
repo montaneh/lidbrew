@@ -32,9 +32,13 @@ func risk(_ thermal: ProcessInfo.ThermalState, _ power: Power?, _ requireAC: Boo
 
 struct Session {
     let url: URL
+    var progressEvents = 0
     var offset: UInt64 = 0
     var active = Set<String>()
-    mutating func poll() throws {
+    private static let events = ["task_started","task_complete","turn_aborted","function_call_output","agent_message","custom_tool_call_output"]
+    private static let signals = events.map { Data($0.utf8) }
+    private static let lifecycle = Array(signals.prefix(3))
+    mutating func poll(trackProgress: Bool = false) throws {
         let file = try FileHandle(forReadingFrom: url)
         defer { try? file.close() }
         let end = try file.seekToEnd()
@@ -48,10 +52,13 @@ struct Session {
                 return
             }
             for line in data[..<last].split(separator: 10) {
-                guard ["task_started", "task_complete", "turn_aborted"].contains(where: { line.range(of: Data($0.utf8)) != nil }),
+                let types = trackProgress ? Self.signals : Self.lifecycle
+                guard types.contains(where: { line.range(of: $0) != nil }),
                       let event = try JSONSerialization.jsonObject(with: line) as? [String:Any],
-                      event["type"] as? String == "event_msg",
                       let payload = event["payload"] as? [String:Any],
+                      let kind = payload["type"] as? String else { continue }
+                if trackProgress && Self.events.contains(kind) { progressEvents += 1 }
+                guard event["type"] as? String == "event_msg",
                       let turn = payload["turn_id"] as? String else { continue }
                 switch payload["type"] as? String {
                 case "task_started": active.insert(turn)
@@ -66,6 +73,10 @@ struct Session {
 
 final class Tasks {
     var sessions: [Session] = []
+    var lastProgress = Date()
+    func stalled(at now: Date) -> Bool {
+        count > 0 && now.timeIntervalSince(lastProgress) >= 1800
+    }
     var idleSince: Date?
     var count: Int { sessions.reduce(0) { $0 + $1.active.count } }
     func scan(root: URL) {
@@ -79,7 +90,11 @@ final class Tasks {
         }
     }
     func finished(at now: Date) throws -> Bool {
-        for index in sessions.indices { try sessions[index].poll() }
+        for index in sessions.indices {
+            let before = sessions[index].progressEvents
+            try sessions[index].poll(trackProgress:true)
+            if sessions[index].progressEvents != before { lastProgress = now }
+        }
         if count > 0 { idleSince = nil; return false }
         if idleSince == nil { idleSince = now }
         return now.timeIntervalSince(idleSince!) >= 60
