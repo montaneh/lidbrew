@@ -158,14 +158,12 @@ struct ClientSettings: View {
     @State var note = ""
     func status(_ client:DesktopClient) -> String {
         if !client.enabled { return L("未开启","Off") }
-        if !AXIsProcessTrusted() { return L("请在辅助功能中允许 LidBrew","Allow LidBrew in Accessibility") }
         switch monitor.states[client] {
         case .busy: return L("生成中","Generating")
         case .idle:
-            if client == .grok { return L("无生成信号，长任务请用手动守护","No signal. Use Manual for long tasks.") }
-            return L("未检测到生成","No generation detected")
+            return L("等待任务","Waiting for tasks")
         case .closed: return L("未运行","Not running")
-        case .unavailable: return L("无法读取，请打开聊天窗口","Cannot read chat. Open its window")
+        case .unavailable: return L("未读到任务事件，请检查客户端","No task events available. Check the app.")
         case nil: return L("检测中…","Checking…")
         }
     }
@@ -195,17 +193,7 @@ struct ClientSettings: View {
                             }
                         }.toggleStyle(.switch).disabled(keeper.process != nil)
                     }
-                    if !AXIsProcessTrusted() {
-                        Text(L("更新后若开关已开启，请移除旧条目，再添加当前版本。","Already enabled after an update? Remove the old entry and add this copy.")).font(.callout)
-                        Button(L("在 Finder 中显示 LidBrew","Show LidBrew in Finder")) {
-                            NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
-                        }
-                        Button(L("打开辅助功能设置","Open Accessibility settings")) {
-                            AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String:true] as CFDictionary)
-                            NSWorkspace.shared.open(URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
-                        }
-                    }
-                    Text(L("允许辅助功能并保持对话窗口打开。按应用识别停止生成按钮，可能漏掉后台对话。自动守护可在设置中调整。","Allow Accessibility and keep the chat visible. Stop buttons indicate activity per app. Background chats may be missed. Manage automatic mode in Settings.")).foregroundStyle(.secondary)
+                    Text(L("熄屏后继续跟踪。开启后读取本机诊断日志或消息缓存，仅用状态、时间和标识匹配任务，不保存正文。每个客户端计为一项。","Tracks while the display is off. Reads local diagnostics or message caches for status, time and IDs. No chat text is saved. Counts one activity per app.")).foregroundStyle(.secondary)
                 }
                 if keeper.process != nil { Text(L("结束守护后可修改连接。","Stop protection to change connections.")) }
             }.formStyle(.grouped).scrollContentBackground(.hidden).tint(Brew.green)

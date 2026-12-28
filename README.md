@@ -52,11 +52,11 @@ The build produces a locally signed, unnotarized app at `build/LidBrew.app`. You
 **Prefer to start LidBrew first?** Automatic mode is on by default. Keep the menu bar app running. Closed-lid use needs separate authorization and the automatic closed-lid toggle. Open **Settings & History → Apps** to choose sources.
 
 - **Antigravity** — Connect, then restart the client. LidBrew registers [hooks](https://antigravity.google/docs/hooks/?tab=ide) in `~/.gemini/config/hooks.json` and stores only conversation IDs, event types and times. Disconnect before moving or uninstalling LidBrew.
-- **Grok Bot, Gemini and Doubao for Mac (experimental)** — Enable each app and grant LidBrew Accessibility access. Keep the chat visible. LidBrew checks control structure and button metadata without reading input values or capturing screenshots. Each app counts as one task at most. Switching chats, hiding windows, locking the screen or UI changes can cause missed activity. Verify detection before closing the lid. Use a timer for critical work.
+- **Grok Bot, Gemini and Doubao for Mac (experimental)** — Enable each app under Apps. No visible window or Accessibility access is needed. LidBrew matches Gemini diagnostic stream events, Doubao frontend session events and Grok Bot requests and text replies in its local message cache. Files can contain chat text. Only status, timestamps and identifiers are used for local matching. No chat text is saved or uploaded. Each app counts once.
 
-Grok Bot may expose no generation control while waiting for a reply. If Generating never appears, choose Manual, turn off Track AI tasks, select a time limit and start manually. Protection then ends on the timer rather than on reply completion.
+Initial detection looks back about 30 minutes. Client updates, delayed cache writes, cancellation, non-text replies and missing logs may delay or prevent detection. Verify Generating for every app before closing the lid. If detection fails, use Manual with a timer and tracking off.
 
-Three consecutive idle or exited samples end desktop tracking. If an enabled app is unreadable, LidBrew restores sleep settings without explicitly requesting sleep when protection ends. A persistent stop button alone does not reset the 30-minute inactivity safeguard in Unlimited mode.
+Three consecutive idle or exited samples end desktop tracking. If an enabled app is unreadable, LidBrew restores sleep settings without explicitly requesting sleep when protection ends. An unchanged activity state does not reset the 30-minute inactivity safeguard in Unlimited mode.
 
 **Manual start** — Choose **Manual** on the main screen to set a time limit. Choose **Automatic** to return to the default. Switching modes during a session takes effect when the session ends. Turn off **Track AI tasks** to start without an active task.
 
@@ -95,7 +95,7 @@ Automatic mode uses the power preference for **Unlimited**. On launch, Unlimited
 
 ### Why are all three desktop apps unavailable?
 
-Allow the running copy of LidBrew in **System Settings → Privacy & Security → Accessibility**. If an entry stops working after an update or rebuild, remove it and add the current copy. Open each chat window and check **Apps**. No generation detected indicates a readable window. Verify that it changes to Generating during a response. Local builds use ad hoc signing by default. Set `LIDBREW_SIGN_IDENTITY` to use a consistent signing identity.
+Check that the desktop app is running and enabled under Apps. Start a new conversation and check again.
 
 ### Why is Start manually dimmed?
 
@@ -107,7 +107,7 @@ Make sure your agent is actively working. An open chat window alone doesn't coun
 
 ### What could tracking miss?
 
-Tracking depends on local events or visible controls in supported apps. Other clients, remote tasks and detached processes may be invisible. **Check the task count before closing the lid.** If other local work must keep running, consider a fixed timer with tracking off. Keeping your Mac awake cannot prevent network outages, service timeouts or pauses for human input.
+Tracking depends on local events or caches in supported apps. Other clients, remote tasks and detached processes may be invisible. **Check the task count before closing the lid.** If other local work must keep running, consider a fixed timer with tracking off. Keeping your Mac awake cannot prevent network outages, service timeouts or pauses for human input.
 
 ### Does Unlimited mean forever?
 

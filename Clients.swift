@@ -54,20 +54,6 @@ enum DesktopClient:String, CaseIterable {
 
 enum Signal:Equatable {
     case busy, idle, unavailable, closed
-    static let labels:Set<String> = [
-        "stop generating","stop response","stop generating response","stop responding","stop generation","stop task","stop agent","stop streaming","stop thinking","stop running","stop answer","stop reply","interrupt agent","cancel generation",
-        "停止生成","停止回答","停止回复","停止响应","停止回覆","停止輸出","停止输出","停止思考","停止推理","停止任务","停止运行","停止本次回答","终止生成","停止回應","停止產生","停止作答","停止执行","中断生成"
-    ]
-    static func doubaoGenerating(_ classes:[String]) -> Bool {
-        classes.contains { $0.hasPrefix("to-bottom-button-") } &&
-        classes.contains { $0.hasPrefix("loading-") }
-    }
-    static func isStop(_ label:String) -> Bool {
-        var s = label.trimmingCharacters(in:.whitespacesAndNewlines).lowercased()
-        for suffix in [" (esc)"," (escape)","（esc）","-button","_button","button"] where s.hasSuffix(suffix) { s.removeLast(suffix.count) }
-        s = s.replacingOccurrences(of:"-",with:" ").replacingOccurrences(of:"_",with:" ")
-        return labels.contains(s) || ["stopresponse","stopgenerating","stopstreaming","stopgeneration","stopanswer"].contains(s)
-    }
 }
 
 struct DesktopActivity {
@@ -88,60 +74,10 @@ struct DesktopActivity {
             idleSamples += 1
             if idleSamples >= 3 {
                 self = DesktopActivity()
-                return Record(source:source,start:start,end:now,result:signal == .closed ? "任务中止" : "界面已空闲")
+                return Record(source:source,start:start,end:now,result:signal == .closed ? "任务中止" : "任务完成")
             }
         }
         return nil
-    }
-}
-
-enum DesktopProbe {
-    static func attribute(_ e:AXUIElement,_ key:String) -> CFTypeRef? {
-        var x:CFTypeRef?
-        guard AXUIElementCopyAttributeValue(e,key as CFString,&x) == .success else { return nil }
-        return x
-    }
-    // Inspect control metadata only. Never request AXValue, selected text, or screenshots.
-    static func read(_ client:DesktopClient) -> Signal {
-        let apps = NSRunningApplication.runningApplications(withBundleIdentifier:client.rawValue)
-        if apps.isEmpty { return .closed }
-        guard AXIsProcessTrusted() else { return .unavailable }
-        let end = ProcessInfo.processInfo.systemUptime + 1.5
-        var readable = false
-        for app in apps {
-            let root = AXUIElementCreateApplication(app.processIdentifier)
-            AXUIElementSetMessagingTimeout(root,0.15)
-            guard let windows = attribute(root,"AXWindows") as? [AXUIElement], !windows.isEmpty else { return .unavailable }
-            for window in windows {
-                var todo = [window], visited = 0
-                var composer = false, stop = false
-                while let e = todo.popLast() {
-                    visited += 1
-                    if visited > 2400 || ProcessInfo.processInfo.systemUptime > end { return .unavailable }
-                    var pair:CFArray?
-                    guard AXUIElementCopyMultipleAttributeValues(e,["AXRole","AXChildren"] as CFArray,[],&pair) == .success,
-                          let data = pair as? [Any], data.count == 2, let role = data[0] as? String else { return .unavailable }
-                    if ["AXTextArea","AXTextField","AXComboBox"].contains(role) { composer = true }
-                    // Doubao exposes its reply spinner on the conversation scroll control.
-                    if client == .doubao && role == "AXGroup",
-                       let classes = attribute(e,"AXDOMClassList") as? [String],
-                       Signal.doubaoGenerating(classes) { return .busy }
-                    if role == "AXButton" {
-                        for key in ["AXDescription","AXTitle","AXHelp","AXIdentifier"] {
-                            guard let text = attribute(e,key) as? String, text.count < 64 else { continue }
-                            let normalized = text.lowercased()
-                            if Signal.isStop(text) { return .busy }
-                            if ["stop","停止","stop-button","stop_button"].contains(normalized) { stop = true }
-                            if ["send","send message","发送","发送消息","submit"].contains(normalized) { composer = true }
-                        }
-                    }
-                    if let children = data[1] as? [AXUIElement] { todo.append(contentsOf:children) }
-                }
-                if stop && composer { return .busy }
-                if composer { readable = true }
-            }
-        }
-        return readable ? .idle : .unavailable
     }
 }
 
@@ -149,6 +85,7 @@ final class DesktopMonitor:ObservableObject {
     @Published var states = [DesktopClient:Signal]()
     var activities = [DesktopClient:DesktopActivity]()
     var onRecord:((Record)->Void)?
+    private let events = ClientEvents()
     private var scanning = false
     private var sampled = Date.distantPast
     var active:[DesktopClient] { DesktopClient.allCases.filter { activities[$0]?.started != nil } }
@@ -166,7 +103,10 @@ final class DesktopMonitor:ObservableObject {
         guard !scanning, !enabled.isEmpty else { return }
         scanning = true
         DispatchQueue.global(qos:.utility).async {
-            let results = enabled.map { ($0,DesktopProbe.read($0)) }
+            let results = enabled.map { client -> (DesktopClient,Signal) in
+                let running = !NSRunningApplication.runningApplications(withBundleIdentifier:client.rawValue).isEmpty
+                return (client,running ? self.events.read(client) : .closed)
+            }
             DispatchQueue.main.async {
                 let now = Date()
                 for (client,signal) in results where client.enabled {
@@ -177,5 +117,145 @@ final class DesktopMonitor:ObservableObject {
                 self.scanning = false
             }
         }
+    }
+}
+
+// Local event tracking stays independent of the WindowServer and display lock.
+// Only lifecycle metadata is retained in memory. Never log the source lines.
+final class ClientEvents {
+    struct Stream {
+        var gemini = 0
+        var doubao = Set<String>()
+        var recognized = false
+        mutating func consume(_ line:String, client:DesktopClient) {
+            if client == .gemini {
+                guard line.contains("[Stream]") else { return }
+                if line.contains("[RobinProcessQueryStreamer.swift "), line.contains("[Stream] SEND#1: initialRequest") {
+                    gemini += 1
+                    recognized = true
+                } else if line.contains("[ChatQueryHandler.swift "), line.contains("Loop exited normally after ") {
+                    gemini = max(0,gemini-1)
+                    recognized = true
+                }
+            } else if client == .doubao {
+                let start = line.contains("\"eventName\":\"on_message_session_start\"")
+                guard start || line.contains("\"eventName\":\"on_message_session_end\""),
+                      let key = line.range(of:"\"chat_session_id\":\""),
+                      let end = line[key.upperBound...].firstIndex(of:"\"") else { return }
+                let id = String(line[key.upperBound..<end])
+                guard !id.isEmpty, id.count < 256 else { return }
+                recognized = true
+                if start { doubao.insert(id) } else { doubao.remove(id) }
+            }
+        }
+        var signal:Signal { !recognized ? .unavailable : (gemini > 0 || !doubao.isEmpty ? .busy : .idle) }
+    }
+    struct Snapshot:Decodable {
+        struct Value:Decodable { let entries:[Entry] }
+        struct Entry:Decodable {
+            let kind:String
+            let role:String?
+            let requestId:String?
+            let timestampMs:Double?
+            let isStreaming:Bool?
+            struct Message:Decodable { let type:String? }
+            let message:Message?
+        }
+        let value:Value
+        func pending(since:Double) -> Set<String> {
+            var requests = Set<String>()
+            for item in value.entries {
+                guard let id = item.requestId, !id.isEmpty, let time = item.timestampMs, time >= since else { continue }
+                if item.kind == "message" && item.role == "user" { requests.insert(id) }
+                if item.kind == "send-message" && item.message?.type == "text" && item.isStreaming != true { requests.remove(id) }
+            }
+            return requests
+        }
+    }
+    private let home:URL
+    private let since:Date
+    private let cutoff:String
+    private var streams = [DesktopClient:Stream]()
+    private var offsets = [URL:UInt64]()
+    private var versions = [URL:Date]()
+    private var requests = [URL:Set<String>]()
+    init(home:URL = Claude.home, now:Date = Date()) {
+        self.home = home
+        since = now.addingTimeInterval(-1800)
+        let fmt = DateFormatter()
+        fmt.locale = Locale(identifier:"en_US_POSIX")
+        fmt.dateFormat = "yyyyMMdd-HHmmss"
+        cutoff = fmt.string(from:since)
+    }
+    private func files(_ path:String) throws -> [URL] {
+        try FileManager.default.contentsOfDirectory(at:home.appendingPathComponent(path),includingPropertiesForKeys:[.contentModificationDateKey,.fileSizeKey,.isRegularFileKey,.isSymbolicLinkKey],options:.skipsHiddenFiles).filter {
+            let r = try $0.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey])
+            return r.isRegularFile == true && r.isSymbolicLink != true
+        }
+    }
+    private func grok() throws -> Signal {
+        let urls = try files("Library/Application Support/Grok Bot/sand-client-persistence").filter{$0.pathExtension == "kblob"}
+        for url in urls {
+            let info = try url.resourceValues(forKeys:[.contentModificationDateKey,.fileSizeKey])
+            guard let date = info.contentModificationDate, versions[url] != date else { continue }
+            guard (info.fileSize ?? 0) <= 32*1024*1024 else { return .unavailable }
+            let data = try Data(contentsOf:url)
+            guard let first = data.firstIndex(of:123), data.range(of:Data("\"entries\":[".utf8)) != nil,
+                  data.range(of:Data("\"isStreaming\"".utf8)) != nil else {
+                if requests[url] != nil { return .unavailable }
+                versions[url] = date
+                continue
+            }
+            let snapshot = try JSONDecoder().decode(Snapshot.self,from:data[first...])
+            requests[url] = snapshot.pending(since:since.timeIntervalSince1970*1000)
+            versions[url] = date
+        }
+        guard !requests.isEmpty, Set(requests.keys).isSubset(of:Set(urls)) else { return .unavailable }
+        return requests.values.contains { !$0.isEmpty } ? .busy : .idle
+    }
+    private func log(_ client:DesktopClient) throws -> Signal {
+        let google = client == .gemini
+        let path = google ? "Library/Caches/com.google.GeminiMacOS/Logs" : "Library/Application Support/Doubao/sdk_storage/log"
+        let prefix = google ? "diagnostic" : "saman_frontend_"
+        let logs = try files(path).filter{$0.lastPathComponent.hasPrefix(prefix) && $0.pathExtension == "log"}.sorted{$0.lastPathComponent < $1.lastPathComponent}
+        guard !logs.isEmpty else { return .unavailable }
+        var stream = streams[client] ?? Stream()
+        for url in logs.suffix(2) {
+            let file = try FileHandle(forReadingFrom:url)
+            defer { try? file.close() }
+            let end = try file.seekToEnd()
+            let offset = offsets[url] ?? 0
+            guard end >= offset, end-offset <= 64*1024*1024 else { return .unavailable }
+            if end == offset { continue }
+            try file.seek(toOffset:offset)
+            let data = try file.read(upToCount:Int(end-offset)) ?? Data()
+            guard let last = data.lastIndex(of:10) else { return .unavailable }
+            let token = Data((google ? "[Stream]" : "on_message_session_").utf8)
+            for line in data[..<last].split(separator:10) where line.range(of:token) != nil {
+                let text = String(decoding:line,as:UTF8.self)
+                if offset == 0 {
+                    let stamp:String
+                    if google { stamp = String(text.prefix(15)) }
+                    else {
+                        guard let slash = text.prefix(48).firstIndex(of:"/") else { continue }
+                        let day = url.lastPathComponent.dropFirst(prefix.count).prefix(9).replacingOccurrences(of:".",with:"")
+                        stamp = day + "-" + text[text.index(after:slash)...].prefix(6)
+                    }
+                    if stamp < cutoff {
+                        if text.contains("Loop exited normally after ") || text.contains("on_message_session_end") { stream.recognized = true }
+                        continue
+                    }
+                }
+                stream.consume(text,client:client)
+            }
+            offsets[url] = offset + UInt64(last+1)
+            streams[client] = stream
+            if offsets[url] != end { return .unavailable }
+        }
+        return stream.signal
+    }
+    func read(_ client:DesktopClient) -> Signal {
+        do { return try client == .grok ? grok() : log(client) }
+        catch { return .unavailable }
     }
 }

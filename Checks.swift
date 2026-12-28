@@ -135,10 +135,30 @@ import Foundation
         precondition(!agSaved.contains("private prompt"))
         try emitHook("Stop")
         precondition(ag.count == 0)
-        precondition(Signal.isStop("停止生成") && Signal.isStop("Stop response") && !Signal.isStop("取消置顶") && !Signal.isStop("Stop sharing"))
-        precondition(Signal.doubaoGenerating(["to-bottom-button-abc","loading-xyz"]))
-        precondition(!Signal.doubaoGenerating(["to-bottom-button-abc"]))
-        precondition(!Signal.doubaoGenerating(["loading-xyz","other"]))
+        var google = ClientEvents.Stream()
+        let gemStart = "[RobinProcessQueryStreamer.swift openTurn] [Stream] SEND#1: initialRequest"
+        let gemEnd = "[ChatQueryHandler.swift processStreamResponses] [Stream] Loop exited normally after 100 responses"
+        google.consume(gemStart,client:.gemini)
+        google.consume(gemStart,client:.gemini)
+        google.consume(gemEnd,client:.gemini)
+        precondition(google.signal == .busy)
+        google.consume(gemEnd,client:.gemini)
+        precondition(google.signal == .idle)
+        var bean = ClientEvents.Stream()
+        for id in ["one","two","one"] {
+            bean.consume(#"{"eventName":"on_message_session_start","chat_session_id":"\#(id)"}"#,client:.doubao)
+        }
+        bean.consume(#"{"eventName":"on_message_session_end","chat_session_id":"two"}"#,client:.doubao)
+        precondition(bean.signal == .busy)
+        bean.consume(#"{"eventName":"on_message_session_end","chat_session_id":"one"}"#,client:.doubao)
+        precondition(bean.signal == .idle)
+        let question = #"{"kind":"message","role":"user","requestId":"a","timestampMs":1000}"#
+        let answer = #"{"kind":"send-message","message":{"type":"text"},"requestId":"a","timestampMs":2000}"#
+        for (items,busy) in [(question,true),(question+","+answer,false)] {
+            let json = #"{"value":{"entries":[\#(items)]}}"#
+            let snapshot = try JSONDecoder().decode(ClientEvents.Snapshot.self,from:Data(json.utf8))
+            precondition(!snapshot.pending(since:0).isEmpty == busy)
+        }
         var activity = DesktopActivity()
         for signal:Signal in [.busy,.idle,.idle,.unavailable,.idle,.idle] {
             precondition(activity.update(signal,now:start,source:"Gemini") == nil)
