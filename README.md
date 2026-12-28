@@ -1,4 +1,4 @@
-# Taskpresso
+# LidBrew
 
 让 Mac 陪 Codex 和 Claude Code 跑完任务。应用会跟踪本机能识别的任务。最后一个任务完成或中止后，等待 60 秒，再恢复系统睡眠设置。若盖板仍关闭，主动请求系统睡眠。盖板打开时，不主动睡眠。
 
@@ -31,7 +31,7 @@ Codex 按 ~/.codex/sessions 中最近 24 小时有更新的 rollout 日志识别
 
 ## 本地开发与验证
 
-仓库地址保留为 montaneh/LidKeeper。先同步远端，再本地开发、构建和验证，通过后提交并推送。
+仓库地址为 [montaneh/lidbrew](https://github.com/montaneh/lidbrew)。先同步远端，再本地开发、构建和验证，通过后提交并推送。
 
 ```sh
 git pull --ff-only
