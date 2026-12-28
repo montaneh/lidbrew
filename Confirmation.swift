@@ -32,8 +32,8 @@ struct LidConfirmation: View {
                 Image(nsImage:logo).resizable().scaledToFit().frame(width:82,height:82)
                     .shadow(color:.black.opacity(0.10),radius:3,y:2).accessibilityHidden(true)
                 VStack(alignment:.leading,spacing:6) {
-                    Text("允许合盖运行？").font(.system(size:21,weight:.semibold))
-                    Text(hours == 0 ? "保持唤醒 · 不限时" : "保持唤醒 · 最长 \(hours) 小时")
+                    Text("开启合盖运行？").font(.system(size:21,weight:.semibold))
+                    Text(hours == 0 ? "LidBrew  ·  不限时" : "LidBrew  ·  最长 \(hours) 小时")
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -46,7 +46,7 @@ struct LidConfirmation: View {
                 row("terminal",taskText, taskCount > 0
                     ? (hours == 0 ? "跟踪中断或连续 30 分钟无进展也会停止" : "跟踪中断时按设定时长结束")
                     : "可在主窗口开启 AI 任务跟踪")
-            }.padding(16).background(.background.opacity(0.74),in:RoundedRectangle(cornerRadius:16))
+            }.padding(16).soft(16)
             HStack(alignment:.top, spacing:9) {
                 Image(systemName:"exclamationmark.triangle.fill").foregroundStyle(.orange)
                 Text("合盖前请锁屏，保持通风。过热时自动停止。\n装包前请先结束运行，确认已恢复睡眠设置。")
@@ -56,12 +56,11 @@ struct LidConfirmation: View {
             HStack(spacing:12) {
                 Button { finish(false) } label: { Text("取消").frame(maxWidth:.infinity) }
                     .buttonStyle(WakeButton(running:true)).keyboardShortcut(.cancelAction)
-                Button { finish(true) } label: { Text("继续授权").frame(maxWidth:.infinity) }
+                Button { finish(true) } label: { Text(Authorization.installed ? "开始运行" : "继续授权").frame(maxWidth:.infinity) }
                     .buttonStyle(WakeButton(running:false)).keyboardShortcut(.defaultAction)
             }.controlSize(.large).buttonBorderShape(.capsule)
         }.padding(24).frame(width:396)
-        .background(RadialGradient(colors:[Color.orange.opacity(0.14),.clear],center:.topLeading,startRadius:0,endRadius:280))
-        .background(Color(nsColor:.windowBackgroundColor))
+        .background(BrewSurface())
     }
 }
 
@@ -72,7 +71,7 @@ func confirmLid(hours:Int, requireAC:Bool, taskCount:Int) -> Bool {
     panel.titlebarAppearsTransparent = true
     panel.isReleasedWhenClosed = false
     panel.isMovableByWindowBackground = true
-    let logo = Bundle.main.url(forResource:"LidBrew",withExtension:"png").flatMap { NSImage(contentsOf:$0) } ?? NSApp.applicationIconImage!
+    let logo = Brew.logo
     let view = NSHostingView(rootView:LidConfirmation(hours:hours,requireAC:requireAC,taskCount:taskCount,logo:logo) { ok in
         NSApp.stopModal(withCode:ok ? .OK : .cancel)
     })

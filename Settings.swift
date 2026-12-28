@@ -4,8 +4,10 @@ import UserNotifications
 extension Keeper {
     @objc func showSettings() {
         if settings == nil {
-            let window = NSWindow(contentRect:NSRect(x:0,y:0,width:488,height:550),styleMask:[.titled,.closable,.miniaturizable],backing:.buffered,defer:false)
+            let window = NSWindow(contentRect:NSRect(x:0,y:0,width:488,height:620),styleMask:[.titled,.closable,.miniaturizable],backing:.buffered,defer:false)
             window.title = "LidBrew · 设置与任务历史"
+            window.titlebarAppearsTransparent = true
+            window.titleVisibility = .hidden
             window.isReleasedWhenClosed = false
             window.contentView = NSHostingView(rootView:Preferences(keeper:self))
             window.center()
@@ -32,18 +34,23 @@ struct Preferences: View {
 
     var body: some View {
         VStack(spacing:12) {
-            Picker("页面",selection:$tab) {
-                Text("自动守护").tag(0)
-                Text("任务历史").tag(1)
-            }.labelsHidden().pickerStyle(.segmented).frame(width:260)
+            HStack(spacing:9) {
+                Brew.mark(44)
+                Text("LidBrew").font(.system(size:19,weight:.bold,design:.rounded))
+                Spacer()
+                Picker("页面",selection:$tab) {
+                    Text("设置").tag(0)
+                    Text("任务历史").tag(1)
+                }.labelsHidden().pickerStyle(.segmented).frame(width:195)
+            }.padding(.horizontal,22)
             if tab == 0 {
                 Form {
-                    Section {
-                        Toggle("检测到 AI 任务时自动保持唤醒",isOn:$automatic)
+                    Section("自动守护") {
+                        Toggle("AI 任务开始时自动保持唤醒",isOn:$automatic)
                         Toggle("自动守护时允许合盖",isOn:$autoLid).disabled(!installed || !automatic)
-                        Text("应用运行期间检测 Codex 和已接入的 Claude Code。自动使用不限时模式及主窗口的不限时供电偏好。全部结束 60 秒后，合盖请求睡眠，开盖恢复设置。").font(.callout).foregroundStyle(.secondary)
+                        Text(!automatic ? "运行期间自动检测 Codex 和已连接的 Claude Code 任务。" : !installed ? "目前仅支持开盖。请先在下方完成合盖授权。" : "使用不限时模式的供电设置。任务结束 1 分钟后恢复睡眠。").font(.callout).foregroundStyle(.secondary)
                     }
-                    Section {
+                    Section("温度与通知") {
                         TimelineView(.periodic(from:Date(),by:3)) { _ in
                             LabeledContent("芯片传感器最高读数",value:keeper.temperature.map { String(format:"%.1f ℃",$0) } ?? "暂无读数")
                         }
@@ -60,31 +67,37 @@ struct Preferences: View {
                             }
                         }))
                     }
-                    Section {
+                    Section("权限与连接") {
                         HStack {
                             Text("合盖一次授权")
                             Spacer()
                             Button(installed ? "撤销授权…" : "设置授权…") { confirming = true }
                         }
                         HStack {
-                            Text("Claude Code 事件接入")
+                            Text("Claude Code")
                             Spacer()
                             Button(claude ? "断开" : "连接…") {
                                 do {
                                     try Claude.update(!claude)
                                     claude.toggle()
-                                    feedback = claude ? "已添加本地 hooks，请重启 Claude Code" : "已移除 LidBrew 的 hooks"
+                                    feedback = claude ? "已连接，请重启 Claude Code" : "已断开 Claude Code"
                                 } catch { feedback = "无法更新 Claude 设置，请检查文件格式和权限" }
                             }
                         }
-                        Text("连接会更新 ~/.claude/settings.json。只保存会话标识、事件和时间，不保存提示词。").font(.callout).foregroundStyle(.secondary)
+                        Text("连接将更新 Claude 设置。只记录会话标识、事件和时间。").font(.callout).foregroundStyle(.secondary)
                     }
-                }.formStyle(.grouped)
+                }.formStyle(.grouped).scrollContentBackground(.hidden).tint(Brew.green)
                 .disabled(pending)
                 if !feedback.isEmpty { Text(feedback).font(.callout).foregroundStyle(.secondary) }
             } else {
                 if journal.rows.isEmpty {
-                    ContentUnavailableView("暂无任务记录",systemImage:"clock",description:Text("跟踪期间结束的任务会显示在这里。"))
+                    Spacer()
+                    VStack(spacing:12) {
+                        Image(systemName:"clock.arrow.circlepath").font(.system(size:32)).foregroundStyle(Brew.green)
+                        Text("还没有任务记录").font(.title3.bold())
+                        Text("开启任务跟踪后，在这里查看已结束的任务和用时。").foregroundStyle(.secondary)
+                    }.padding(26).soft()
+                    Spacer()
                 } else {
                     List(journal.rows) { row in
                         HStack {
@@ -95,11 +108,12 @@ struct Preferences: View {
                             Spacer()
                             Text(row.duration).monospacedDigit()
                         }.padding(.vertical,4)
-                    }
+                    }.scrollContentBackground(.hidden)
                 }
                 Text("本机保留最近 100 条，不记录对话内容。").foregroundStyle(.secondary)
             }
-        }.padding(.vertical,15).frame(width:488,height:550)
+        }.padding(.vertical,15).frame(width:488,height:620)
+        .background(BrewSurface())
         .alert(installed ? "撤销一次授权？" : "允许此账户免重复授权？",isPresented:$confirming) {
             Button("取消",role:.cancel) {}
             Button(installed ? "撤销" : "继续授权") {

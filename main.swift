@@ -272,7 +272,11 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
         status.title = message
         panel?.refresh()
         item.button?.title = temperature.map { " " + String(Int($0.rounded())) + "°" } ?? ""
-        item.button?.image = NSImage(systemSymbolName: active ? "cup.and.saucer.fill" : "cup.and.saucer", accessibilityDescription: "LidBrew")
+        if item.button?.image == nil, let icon = Brew.logo.copy() as? NSImage {
+            icon.size = NSSize(width:20,height:20)
+            item.button?.image = icon
+        }
+        if active { item.button?.title += " •" }
         item.button?.toolTip = "LidBrew · " + message
     }
 

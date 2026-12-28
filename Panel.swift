@@ -3,6 +3,8 @@ import Cocoa
 
 final class Display: ObservableObject {
     weak var keeper: Keeper?
+    @Published var temperature:Double?
+    @Published var power:Power?
     @Published var running = false
     @Published var stopping = false
     @Published var lid = true
@@ -19,6 +21,8 @@ final class Display: ObservableObject {
     @Published var now = Date()
     @Published var scanning = false
     func refresh(_ app: Keeper) {
+        temperature = app.temperature
+        power = Power.current()
         running = app.process != nil
         stopping = app.stopping
         end = app.deadline
@@ -59,7 +63,7 @@ final class Display: ObservableObject {
     var title: String {
         if stopping { return "正在恢复睡眠设置" }
         if scanning { return "正在准备" }
-        if !running { return "保持 Mac 唤醒" }
+        if !running { return "让 Mac 保持清醒" }
         if end == nil { return "等待授权，请勿合盖" }
         if grace != nil { return "任务已结束" }
         return lid ? "可以合盖了" : "请保持开盖"
@@ -76,97 +80,106 @@ final class Display: ObservableObject {
     }
 }
 
+
+enum Brew {
+    static let logo = Bundle.main.url(forResource:"LidBrew",withExtension:"png").flatMap(NSImage.init(contentsOf:)) ?? NSApp.applicationIconImage!
+    static let green = Color(red:0.17,green:0.52,blue:0.42)
+    static let ink = Color(red:0.09,green:0.15,blue:0.14)
+    static func mark(_ size:CGFloat) -> some View {
+        Image(nsImage:logo).resizable().interpolation(.high).scaledToFit().frame(width:size,height:size)
+            .shadow(color:.black.opacity(0.14),radius:size*0.045,y:size*0.035).accessibilityLabel("LidBrew")
+    }
+}
+struct BrewSurface: View {
+    @Environment(\.colorScheme) var scheme
+    var body:some View {
+        let dark = scheme == .dark
+        ZStack {
+            (dark ? Color(red:0.095,green:0.125,blue:0.123) : Color(red:0.958,green:0.956,blue:0.939))
+            RadialGradient(colors:[Color(red:0.40,green:0.83,blue:0.71).opacity(dark ? 0.28 : 0.5),.clear],center:UnitPoint(x:0.82,y:0.17),startRadius:3,endRadius:236)
+            RadialGradient(colors:[Color.orange.opacity(dark ? 0.10 : 0.16),.clear],center:UnitPoint(x:0.02,y:0.92),startRadius:0,endRadius:210)
+        }.ignoresSafeArea()
+    }
+}
+extension View {
+    func soft(_ radius:CGFloat = 20) -> some View {
+        let shape = RoundedRectangle(cornerRadius:radius,style:.continuous)
+        return background(.thinMaterial,in:shape)
+            .overlay(shape.stroke(.white.opacity(0.4),lineWidth:0.8).allowsHitTesting(false))
+            .shadow(color:Brew.ink.opacity(0.055),radius:9,y:4)
+    }
+}
+
 struct WakeButton: ButtonStyle {
     let running: Bool
     @Environment(\.isEnabled) var enabled
+    @Environment(\.colorScheme) var scheme
     func makeBody(configuration:Configuration) -> some View {
-        configuration.label.frame(height:42)
-            .foregroundStyle(running ? Color.primary : .white)
-            .background(running ? Color.primary.opacity(0.09) : Color(nsColor:.systemBlue),in:Capsule())
-            .opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : 0.55)
+        let dark = scheme == .dark
+        configuration.label.frame(height:44)
+            .foregroundStyle(running ? Color.primary : dark ? Brew.ink : .white)
+            .background(running ? Color.primary.opacity(0.08) : dark ? Color(red:0.69,green:0.93,blue:0.83) : Brew.ink,in:Capsule())
+            .opacity(enabled ? (configuration.isPressed ? 0.75 : 1) : 0.55)
             .contentShape(Capsule())
+    }
+}
+
+struct BrewSwitch: ToggleStyle {
+    func makeBody(configuration:Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            HStack {
+                configuration.label
+                Spacer(minLength:6)
+                Capsule().fill(configuration.isOn ? Brew.green : Color.secondary.opacity(0.29))
+                    .frame(width:38,height:23)
+                    .overlay(alignment:configuration.isOn ? .trailing : .leading) {
+                        Circle().fill(.white).frame(width:19,height:19).shadow(color:.black.opacity(0.15),radius:1,y:1).padding(2)
+                    }
+            }.contentShape(Rectangle())
+        }.buttonStyle(.plain)
+        .accessibilityRepresentation {
+            Toggle(isOn:configuration.$isOn) { configuration.label }.toggleStyle(.switch)
+        }
     }
 }
 
 struct Controls: View {
     @ObservedObject var model: Display
+    @AppStorage("automatic") var automatic = false
     @Environment(\.colorScheme) var scheme
-    var tint: Color { model.running ? .teal : .blue }
-    func row(_ icon:String,_ name:String,_ hint:String,_ value:Binding<Bool>) -> some View {
+    var accent:Color { scheme == .dark ? .mint : Color(red:0.09,green:0.37,blue:0.29) }
+    var blocked:Bool { !model.running && model.plugged && model.power?.ac == false }
+    var summary:String {
+        if model.running || model.scanning { return model.detail }
+        if blocked { return "请接电，或关闭下方「仅接电运行」" }
+        if model.tracking { return "先启动 AI 任务，再点「开始运行」" }
+        return model.lid ? "启动后，合上屏幕也能继续工作" : "允许屏幕熄灭，使用时请保持开盖"
+    }
+    func option(_ icon:String,_ title:String,_ hint:String,_ value:Binding<Bool>) -> some View {
         Toggle(isOn:value) {
             HStack(spacing:12) {
-                Image(systemName:icon).font(.system(size:17)).frame(width:23).foregroundStyle(tint)
-                VStack(alignment:.leading,spacing:3) {
-                    Text(name).fontWeight(.medium)
+                Image(systemName:icon).font(.system(size:16,weight:.medium)).foregroundStyle(accent)
+                    .frame(width:34,height:34).background(Brew.green.opacity(0.09),in:Circle())
+                VStack(alignment:.leading,spacing:4) {
+                    Text(title).font(.system(size:14,weight:.medium))
                     Text(hint).font(.system(size:12)).foregroundStyle(.secondary)
                 }
-                Spacer()
             }
-        }.toggleStyle(.switch).tint(.blue).controlSize(.regular).frame(height:55)
+        }.toggleStyle(BrewSwitch()).frame(height:61)
     }
-    var body: some View {
-        VStack(spacing:0) {
-            ZStack {
-                Circle().fill(tint.opacity(0.11))
-                Circle().stroke(tint.opacity(0.15),lineWidth:3)
-                if model.running && !model.unlimited {
-                    Circle().trim(from:0,to:model.progress).stroke(tint,style:StrokeStyle(lineWidth:3,lineCap:.round)).rotationEffect(.degrees(-90))
-                }
-                Image("LidBrew").resizable().scaledToFit()
-                    .frame(width:model.running ? 70 : 84,height:model.running ? 70 : 84)
-                    .shadow(color:.black.opacity(0.10),radius:2,y:2)
-            }.frame(width:78,height:78).accessibilityHidden(true)
-            Text(model.title).font(.system(size:25,weight:.semibold)).padding(.top,15)
-            Text(model.detail).foregroundStyle(.secondary).padding(.top,6)
-            Spacer(minLength:14)
-            if model.running {
-                VStack(alignment:.leading,spacing:18) {
-                    Label(model.lid ? "合盖运行 · 请保持通风，勿放入包中" : "开盖运行 · 允许屏幕熄灭",systemImage:"laptopcomputer")
-                    if let grace = model.grace {
-                        Label("约 \(max(0,Int(ceil(grace.timeIntervalSince(model.now))))) 秒后，合盖睡眠或开盖恢复设置",systemImage:"moon")
-                    } else if let count = model.count {
-                        Label("正在跟踪 \(count) 个 AI 任务",systemImage:"terminal")
-                        Text(model.unlimited ? "全部结束 1 分钟后合盖睡眠，开盖恢复设置。" : "全部结束 1 分钟后，合盖睡眠，开盖恢复设置。").font(.callout).foregroundStyle(.secondary)
-                    } else {
-                        Label(model.unlimited ? "未跟踪任务，请手动结束" : (model.fallback ? "跟踪中断，按时限结束" : "按设定时长结束"),systemImage:"clock")
-                    }
-                    if model.plugged { Label("断开电源后结束",systemImage:"powerplug") }
-                }.labelStyle(.titleAndIcon).frame(maxWidth:.infinity,alignment:.leading).padding(20).background(.background.opacity(0.65),in:RoundedRectangle(cornerRadius:18))
-            } else {
-                HStack {
-                    Text("时间上限").fontWeight(.medium)
-                    Spacer()
-                    Picker("时间上限",selection:$model.hours) {
-                        ForEach([1,4,8,12],id:\.self) { Text("\($0) 小时").tag($0) }
-                        Text("∞").tag(0).accessibilityLabel("不限时")
-                    }.labelsHidden().pickerStyle(.segmented).frame(width:304)
-                }.padding(.bottom,15)
-                VStack(spacing:0) {
-                    row("laptopcomputer","合盖后继续运行","需管理员授权，合盖时请保持通风",$model.lid)
-                    Divider().padding(.leading,35)
-                    row("terminal","跟踪 AI 任务",model.unlimited ? "完成 1 分钟后，合盖睡眠，开盖恢复" : "全部结束 1 分钟后，合盖时睡眠",Binding(get:{ model.tracking },set:{ model.option("codex",$0) }))
-                    Divider().padding(.leading,35)
-                    row("powerplug","仅接电时运行",model.plugged ? "拔掉电源后停止" : "拔电后继续运行，电量降至 20% 时停止",Binding(get:{ model.plugged },set:{ model.option("requireAC",$0) }))
-                }.padding(.horizontal,15).padding(.vertical,3).background(.background.opacity(0.75),in:RoundedRectangle(cornerRadius:18))
+    var header:some View {
+        HStack(spacing:12) {
+            Text("LidBrew").font(.system(size:21,weight:.bold,design:.rounded)).tracking(-0.6)
+            Spacer()
+            if let t = model.temperature {
+                Label(String(format:"%.0f°",t),systemImage:"thermometer.medium").font(.system(size:12,weight:.medium)).monospacedDigit()
+                    .help("芯片传感器最高温度（℃）")
             }
-            Spacer(minLength:12)
-            if !model.note.isEmpty {
-                Text(model.note).font(.callout).multilineTextAlignment(.center).foregroundStyle(model.note.hasPrefix("已结束") ? Color.secondary : .orange).fixedSize(horizontal:false,vertical:true)
-            } else {
-                Label(model.unlimited ? "过热时停止 · 放入包中前请先结束运行" : "系统过热或使用电池且电量 ≤ 20% 时停止",systemImage:"shield.checkered").font(.callout).foregroundStyle(.secondary)
-            }
-            Button(action:model.perform) {
-                Text(model.running ? "结束并恢复睡眠设置" : "保持唤醒").font(.headline).frame(maxWidth:.infinity).frame(height:28)
-            }.buttonStyle(WakeButton(running:model.running))
-                .disabled(model.stopping || model.scanning).padding(.top,14)
-        }.padding(.horizontal,26).padding(.bottom,24).padding(.top,12)
-        .frame(width:426,height:520)
-        .onChange(of:model.hours) { _,_ in
-            if !model.running { if let app = model.keeper { app.message = "待机"; model.refresh(app) } }
-        }
-        .overlay(alignment:.topTrailing) {
+            Button { model.keeper?.showSettings() } label: {
+                Image(systemName:"slider.horizontal.3").frame(width:32,height:32).soft(16)
+            }.buttonStyle(.plain).keyboardShortcut(",").help("设置与任务历史").accessibilityLabel("设置与任务历史")
             Menu {
-                Button("设置与任务历史…") { model.keeper?.showSettings() }.keyboardShortcut(",")
+                Button("设置与任务历史…") { model.keeper?.showSettings() }
                 Button("恢复推荐组合") {
                     model.lid = true
                     model.hours = 0
@@ -175,20 +188,111 @@ struct Controls: View {
                 }.disabled(model.running || model.scanning)
                 Divider()
                 Button("退出 LidBrew") { NSApp.terminate(nil) }.keyboardShortcut("q")
-            } label: { Image(systemName:"ellipsis.circle").font(.title2) }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .accessibilityLabel("更多操作").padding(16)
+            } label: { Image(systemName:"ellipsis").frame(width:26,height:30) }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().accessibilityLabel("更多操作")
         }
-        .background(RadialGradient(colors:[tint.opacity(scheme == .dark ? 0.22 : 0.12),.clear],center:.top,startRadius:0,endRadius:300))
-        .background(Color(nsColor:.windowBackgroundColor))
+    }
+    var hero:some View {
+        HStack(spacing:0) {
+            VStack(alignment:.leading,spacing:9) {
+                HStack(spacing:6) {
+                    Circle().fill(model.running && model.end != nil ? Brew.green : Color.orange).frame(width:7,height:7)
+                    Text(model.running ? (model.stopping ? "正在结束" : model.end == nil ? "准备中" : "唤醒中") : automatic ? "自动守护" : "待机")
+                    if let power = model.power {
+                        Text("·")
+                        Text(power.ac ? "已接电" : "电池 " + (power.percent.map{"\($0)%"} ?? "供电"))
+                    }
+                }.font(.system(size:12,weight:.medium)).foregroundStyle(.secondary)
+                Text(model.running && model.end == nil && !model.stopping ? "请先授权" : model.title)
+                    .font(.system(size:29,weight:.semibold)).minimumScaleFactor(0.7).lineLimit(1)
+                Text(summary).font(.system(size:13)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true).lineSpacing(3)
+            }.frame(maxWidth:.infinity,alignment:.leading)
+            ZStack {
+                Circle().fill(.white.opacity(0.13)).overlay(Circle().stroke(.white.opacity(0.5)))
+                Circle().stroke(accent.opacity(0.45),style:StrokeStyle(lineWidth:4,dash:[1,5])).padding(6)
+                if model.running && !model.unlimited {
+                    Circle().trim(from:0,to:model.progress).stroke(accent,style:StrokeStyle(lineWidth:4,lineCap:.round)).rotationEffect(.degrees(-90)).padding(6)
+                }
+                Brew.mark(119)
+            }.frame(width:148,height:148)
+        }.frame(height:163)
+    }
+    var duration:some View {
+        HStack(spacing:10) {
+            Text("时间上限").fontWeight(.medium)
+            HStack(spacing:1) {
+                ForEach([1,4,8,12,0],id:\.self) { h in
+                    Button { model.hours = h } label: {
+                        Text(h == 0 ? "不限时" : "\(h) 小时").font(.system(size:12,weight:h == model.hours ? .semibold : .regular))
+                            .frame(maxWidth:.infinity).frame(height:31)
+                            .foregroundStyle(model.hours == h ? Color.white : .primary)
+                            .background(h == model.hours ? Brew.green : Color.clear,in:Capsule())
+                    }.buttonStyle(.plain).accessibilityAddTraits(h == model.hours ? .isSelected : [])
+                }
+            }.padding(4).background(Color.primary.opacity(0.055),in:Capsule())
+        }
+    }
+    var choices:some View {
+        VStack(spacing:13) {
+            duration
+            VStack(spacing:0) {
+                option("laptopcomputer","合盖后继续运行",model.lid ? (Authorization.installed ? "已授权，可在启动后合盖" : "启动时需要管理员授权") : "合盖后 Mac 仍会睡眠",$model.lid)
+                Divider().padding(.leading,46)
+                option("terminal","跟踪 AI 任务",model.tracking ? "全部结束 1 分钟后，合盖睡眠，开盖恢复" : model.unlimited ? "需手动结束保持唤醒" : "到达时间上限后停止",Binding(get:{model.tracking},set:{model.option("codex",$0)}))
+                Divider().padding(.leading,46)
+                option("powerplug","仅接电运行",model.plugged ? "拔掉电源后停止" : "电池供电时，电量降至 20% 即停止",Binding(get:{model.plugged},set:{model.option("requireAC",$0)}))
+            }.padding(.horizontal,17).padding(.vertical,3).soft()
+        }.disabled(model.scanning)
+    }
+    var session:some View {
+        VStack(alignment:.leading,spacing:15) {
+            Label("当前任务",systemImage:"terminal").foregroundStyle(.secondary)
+            if let grace = model.grace {
+                Text("\(max(0,Int(ceil(grace.timeIntervalSince(model.now))))) 秒后结束唤醒").font(.title).monospacedDigit()
+                Text("合盖时请求睡眠，开盖时恢复正常设置。")
+            } else if let n = model.count {
+                Text("正在跟踪 \(n) 个 AI 任务").font(.title)
+                Text("全部结束 1 分钟后，合盖睡眠，开盖恢复设置。")
+            } else {
+                Text(model.fallback ? "跟踪中断，按时限结束" : model.unlimited ? "手动结束" : "按时限结束").font(.title)
+            }
+            Divider()
+            Label(model.plugged ? "拔电后停止" : "电池供电降至 20% 时停止",systemImage:"bolt")
+            Label(model.lid ? "合盖前请锁屏，保持通风" : "允许屏幕熄灭，请勿合盖",systemImage:"laptopcomputer")
+        }.frame(maxWidth:.infinity,minHeight:202,alignment:.leading).padding(20).soft()
+    }
+    var body:some View {
+        VStack(spacing:0) {
+            header
+            hero
+            if model.running { session } else { choices }
+            Spacer(minLength:4)
+            if !model.note.isEmpty && !blocked {
+                Text(model.note).lineLimit(2).multilineTextAlignment(.center).font(.callout)
+            } else {
+                Label("过热时自动停止，装包前请先结束运行",systemImage:"shield").foregroundStyle(.secondary).font(.callout)
+            }
+            Button(action:model.perform) {
+                Label(model.running ? "结束唤醒" : model.scanning ? "正在准备…" : "开始运行",systemImage:model.running ? "stop.fill" : "cup.and.saucer.fill")
+                    .font(.system(size:15,weight:.semibold)).frame(maxWidth:.infinity)
+            }.buttonStyle(WakeButton(running:false)).disabled(model.stopping || model.scanning || blocked).padding(.top,14)
+        }.padding(.horizontal,24).padding(.top,4).padding(.bottom,22).frame(width:464,height:577)
+        .background(BrewSurface())
+        .onChange(of:model.lid) { _,_ in
+            if !model.running { model.note = ""; model.keeper?.message = "待机" }
+        }
+        .onChange(of:model.hours) { _,_ in
+            if !model.running, let app = model.keeper { app.message = "待机"; model.refresh(app) }
+        }
     }
 }
 
 final class Panel: NSWindow {
     let model = Display()
     init(_ app:Keeper) {
-        super.init(contentRect:NSRect(x:0,y:0,width:426,height:520),styleMask:[.titled,.closable,.miniaturizable],backing:.buffered,defer:false)
+        super.init(contentRect:NSRect(x:0,y:0,width:464,height:577),styleMask:[.titled,.closable,.miniaturizable],backing:.buffered,defer:false)
         title = "LidBrew"
+        titleVisibility = .hidden
         titlebarAppearsTransparent = true
         isReleasedWhenClosed = false
         model.keeper = app
