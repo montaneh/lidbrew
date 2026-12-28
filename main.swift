@@ -38,7 +38,7 @@ final class Keeper: NSObject, NSApplicationDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let menu = NSMenu()
     let status = NSMenuItem()
-    var tracking: Bool { UserDefaults.standard.bool(forKey: "codex") }
+    var tracking = true
     var tasks: Tasks?
     var reason: String?
     var requireAC: Bool { UserDefaults.standard.bool(forKey: "requireAC") }

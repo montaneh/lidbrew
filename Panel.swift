@@ -6,9 +6,9 @@ final class Display: ObservableObject {
     @Published var running = false
     @Published var stopping = false
     @Published var lid = true
-    @Published var hours = 1
+    @Published var hours = 0
     var unlimited: Bool { hours == 0 }
-    @Published var tracking = false
+    @Published var tracking = true
     @Published var plugged = false
     @Published var note = ""
     @Published var end: Date?
@@ -50,7 +50,8 @@ final class Display: ObservableObject {
     func option(_ key:String, _ value:Bool) {
         guard let app = keeper else { return }
         guard !running else { return }
-        UserDefaults.standard.set(value, forKey:key)
+        if key == "codex" { app.tracking = value }
+        else { UserDefaults.standard.set(value, forKey:key) }
         app.message = "待机"
         refresh(app)
     }
@@ -164,6 +165,12 @@ struct Controls: View {
         }
         .overlay(alignment:.topTrailing) {
             Menu {
+                Button("恢复推荐组合") {
+                    model.lid = true
+                    model.hours = 0
+                    model.option("codex",true)
+                }.disabled(model.running || model.scanning)
+                Divider()
                 Button("退出 LidKeeper") { NSApp.terminate(nil) }.keyboardShortcut("q")
             } label: { Image(systemName:"ellipsis.circle").font(.title2) }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
