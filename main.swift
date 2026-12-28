@@ -97,12 +97,12 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
         guard sender.attachedSheet == nil else { return false }
 
         let alert = NSAlert()
-        alert.messageText = L("关闭窗口后，继续运行 LidBrew 吗？", "Keep LidBrew running?")
+        alert.messageText = L("关闭窗口后，继续守护吗？", "Keep protection on?")
         alert.informativeText = L(
-            "仅在菜单栏运行时，LidBrew 会在后台继续守护，Dock 图标会隐藏。点击菜单栏的咖啡杯重新打开窗口，Dock 图标就会恢复。\n\n彻底退出会结束守护，Mac 可能进入睡眠。",
-            "Keep LidBrew in the menu bar to continue protection in the background and hide its Dock icon. Reopen the window from the coffee cup to restore the icon.\n\nQuitting stops protection and your Mac may sleep.")
-        alert.addButton(withTitle:L("仅在菜单栏运行","Keep in Menu Bar")).keyEquivalent = "\r"
-        alert.addButton(withTitle:L("彻底退出","Quit LidBrew")).hasDestructiveAction = true
+            "后台运行时会隐藏 Dock 图标。从菜单栏的咖啡杯重新打开窗口，图标就会恢复。",
+            "Running in the background hides the Dock icon. Reopen LidBrew from the menu bar coffee cup to bring it back.")
+        alert.addButton(withTitle:L("在后台继续守护","Keep Running in Background")).keyEquivalent = "\r"
+        alert.addButton(withTitle:L("停止守护并退出","Stop Protection and Quit")).hasDestructiveAction = true
         alert.addButton(withTitle:L("取消","Cancel")).keyEquivalent = "\u{1b}"
         alert.beginSheetModal(for:sender) { [weak self] response in
             switch response {
