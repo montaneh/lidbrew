@@ -32,6 +32,12 @@ When the last tracked task finishes or stops, LidBrew waits **60 seconds**.
 
 ## Install
 
+**For Mac users** — Open the universal DMG, drag LidBrew to Applications and launch it there. Requires macOS 14 or later on Apple silicon or Intel. No Terminal, Git or Xcode required. This preview is locally signed and not notarized by Apple. macOS may block it.
+
+First launch offers automatic protection, adapter-only use, login startup and optional lid setup. Open-lid use is the default. Manage login and automatic update checks and downloads in **Settings → Startup & updates**. Approve the login item in System Settings if prompted. The update feed needs a public release host before ordinary users can receive updates from this private project. See [packaging and updates](WEBSITE.md).
+
+### Build from source
+
 You'll need macOS 14 or later, Git and the Swift compiler. These instructions build the app from source on your Mac.
 
 If you don't have the Xcode Command Line Tools, run `xcode-select --install` in Terminal and finish the installation first.
@@ -87,7 +93,7 @@ Automatic mode uses the power preference for **Unlimited**. On launch, Unlimited
 
 ### Temperature, notifications and history
 
-- **Temperature** — The menu bar shows the highest available chip sensor reading. The default cutoff is 85 °C, adjustable from 60 to 95 °C. Readings may be unavailable on some Mac models or macOS versions.
+- **Temperature** — The menu bar shows the highest available chip sensor reading. The default cutoff is 85 °C, adjustable from 60 to 95 °C. Readings may be unavailable on some Mac models or macOS versions. Intel Macs use the system thermal state without a chip temperature reading.
 - **Notifications** — Turn on **Notify when a task ends** and grant notification permission in macOS.
 - **History** — See the last 100 tracked tasks, including source, outcome, start and end times, and duration.
 
@@ -157,7 +163,7 @@ The helper checks the app process, session marker and power source. In Unlimited
 <details>
 <summary>How do I uninstall LidBrew or recover after a crash?</summary>
 
-Stop the session. Disconnect Claude Code and revoke one-time authorization in **Permissions & connections** if you enabled them. Then quit and remove the app.
+Choose **Uninstall LidBrew** at the bottom of Settings and confirm. The app stops protection, unregisters login startup, revokes its lid helper, removes its client hooks, local event history and preferences, and moves itself to Trash. Administrator approval may be required. AI apps and chats are left in place.
 
 If the Mac lost power or the helper was forcibly terminated, check `SleepDisabled` with `pmset -g`. Only if you confirm that LidBrew left it at 1, run `sudo pmset -a disablesleep 0` and check again.
 

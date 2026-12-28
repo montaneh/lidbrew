@@ -3,6 +3,7 @@ import UserNotifications
 
 extension Keeper {
     @objc func showSettings() {
+        if let welcome { welcome.makeKeyAndOrderFront(nil); return }
         if settings == nil {
             let window = NSWindow(contentRect:NSRect(x:0,y:0,width:488,height:662),styleMask:[.titled,.closable,.miniaturizable],backing:.buffered,defer:false)
             window.title = L("LidBrew · 设置与任务历史", "LidBrew · Settings & History")
@@ -56,18 +57,26 @@ struct Preferences: View {
                     }.labelsHidden().pickerStyle(.segmented).frame(width:238)
                 }.padding(.horizontal,24)
                 Form {
+                    Section(L("启动与更新","Startup & updates")) {
+                        LoginOption()
+                        UpdateOptions(keeper:keeper)
+                    }
                     Section(L("自动守护", "Automatic mode")) {
                         Toggle(L("AI 任务开始时自动保持唤醒", "Keep awake automatically when AI tasks start"),isOn:$automatic)
                         Toggle(L("自动守护时允许合盖", "Allow closed-lid use in automatic mode"),isOn:$autoLid).disabled(!installed || !automatic)
                         Text(!automatic ? L("运行期间自动检测 Codex 和已接入的 AI 任务。", "Detect Codex and connected AI tasks while LidBrew is running.") : !installed ? L("目前仅支持开盖。请先在下方完成合盖授权。", "Open lid only. Set up one-time authorization below first.") : L("使用不限时模式的供电设置。任务结束 1 分钟后恢复睡眠。", "Uses unlimited power settings. Sleep settings return one minute after tasks finish.")).font(.callout).foregroundStyle(.secondary)
                     }
                     Section(L("温度与通知", "Temperature & notifications")) {
+                        #if arch(arm64)
                         TimelineView(.periodic(from:Date(),by:3)) { _ in
                             LabeledContent(L("芯片传感器最高读数", "Hottest chip sensor"),value:keeper.temperature.map { String(format:"%.1f ℃",$0) } ?? L("暂无读数", "Unavailable"))
                         }
                         Picker(L("停止保持唤醒的温度", "Stop keeping awake at"),selection:$threshold) {
                             ForEach(Array(stride(from:60,through:95,by:5)),id:\.self) { Text("\($0) ℃").tag($0) }
                         }
+                        #else
+                        Text(L("Intel Mac 使用系统过热保护，不显示芯片温度。","Intel Macs use system thermal protection without a chip temperature reading.")).foregroundStyle(.secondary)
+                        #endif
                         Toggle(L("任务结束通知", "Notify when a task ends"),isOn:Binding(get:{notify},set:{ enabled in
                             if !enabled { notify = false; return }
                             UNUserNotificationCenter.current().requestAuthorization(options:[.alert,.sound]) { ok,_ in
@@ -96,6 +105,9 @@ struct Preferences: View {
                             }
                         }
                         Text(L("连接将更新 Claude 设置。只记录会话标识、事件和时间。", "Updates Claude settings. Stores only session IDs, events and times.")).font(.callout).foregroundStyle(.secondary)
+                    }
+                    Section {
+                        Button(L("卸载 LidBrew…","Uninstall LidBrew…"),role:.destructive) { keeper.uninstall() }
                     }
                 }.formStyle(.grouped).scrollContentBackground(.hidden).tint(Brew.green)
                 .disabled(pending)
@@ -128,9 +140,15 @@ struct Preferences: View {
         }.padding(.vertical,15).frame(width:488,height:662)
         .background(BrewSurface())
         .environment(\.locale,AppLanguage.locale)
+        .onAppear {
+            if keeper.setupLid {
+                if installed { autoLid = true; keeper.setupLid = false }
+                else { confirming = true }
+            }
+        }
         .onChange(of:language) { _,_ in feedback = ""; keeper.refreshLanguage() }
         .alert(installed ? L("撤销一次授权？", "Revoke one-time authorization?") : L("允许此账户免重复授权？", "Allow future sessions without a password?"),isPresented:$confirming) {
-            Button(L("取消", "Cancel"),role:.cancel) {}
+            Button(L("取消", "Cancel"),role:.cancel) { keeper.setupLid = false }
             Button(installed ? L("撤销", "Revoke") : L("继续授权", "Continue")) {
                 guard keeper.process == nil else { feedback = L("请先结束当前运行", "Stop the current session first."); return }
                 pending = true
@@ -140,6 +158,8 @@ struct Preferences: View {
                     DispatchQueue.main.async {
                         installed = Authorization.installed
                         if !installed { autoLid = false }
+                        if keeper.setupLid && success && installed { autoLid = true }
+                        keeper.setupLid = false
                         pending = false
                         feedback = success ? L("合盖权限已更新", "Lid permissions updated") : L("未完成授权，请检查系统权限", "Authorization failed. Check system permissions.")
                     }

@@ -3,7 +3,7 @@ const copy={
 how:['How it works','工作原理'],features:['Features','功能'],faq:['FAQ','常见问题'],download:['Download','下载'],get:['Download for Mac','下载 Mac 版'],play:['See it in action','观看演示'],eyebrow:['A menu bar app for Mac','Mac 菜单栏工具'],
 headline:['Your agents<br>need coffee.<br><em>You need sleep.</em>','你的 AI 需要咖啡，<br><em>而你需要睡眠。</em>'],
 sub:['Close your MacBook and let your AI agents keep working. LidBrew lets it sleep one minute after the last tracked task finishes.','合上 MacBook，让 AI 继续工作。最后一项任务结束一分钟后，合盖的 Mac 就能自动睡眠。'],
-platform:['macOS 14+   ·   Apple silicon   ·   v2.3.0','macOS 14 及以上   ·   Apple 芯片   ·   v2.3.0'],
+platform:['macOS 14+   ·   Apple silicon & Intel   ·   v2.4.0','macOS 14+   ·   Apple 芯片和 Intel   ·   v2.4.0'],
 works:['Works with','支持的客户端'],doubao:['Doubao','豆包'],hook:['Who knows how long a task will take?','这次任务要跑多久？不用猜。'],
 flow:[[
 ['Start a task as usual.','Leave LidBrew in your menu bar. Automatic mode is on by default. It keeps your Mac awake when it detects work from a connected agent.'],
@@ -26,6 +26,7 @@ cards:[[
 ['照看电量与温度','默认仅接电运行。允许使用电池时，电量降至 20% 会停止守护。在可读取温度的 Mac 上，默认温度上限为 85°C。']
 ]],
 questions:[[
+['How do I install or remove LidBrew?','Drag LidBrew from the DMG to Applications. No Terminal or developer tools are needed. Choose Open at login in Settings if you want it to launch with your Mac. Uninstall LidBrew in Settings disconnects client integrations, removes LidBrew settings and history, and moves the app to Trash.'],
 ['Which AI clients can I use?','Codex works directly with local sessions. Connect Claude Code or Antigravity in Settings, then restart the client. Gemini, Doubao and Grok Bot desktop tracking is experimental. Enable each in Apps. Each desktop client counts as one activity.'],
 ['Do I need to keep a chat window open?','LidBrew tracks local events and caches, even when the display is off. Keep the app and your AI clients running. Client updates, missing logs and delayed cache writes can affect detection. Verify your tasks before closing the lid.'],
 ['How do I know the work is done?','Enable task notifications to get an alert when a tracked task ends. Open Settings & History for start times, durations and outcomes. Check the AI client for the actual result.'],
@@ -34,6 +35,7 @@ questions:[[
 ['Can I put my MacBook in a bag?','Never pack a running MacBook. Keep it on a hard, ventilated surface. LidBrew cannot detect a bag. Stop protection and confirm normal sleep settings are restored before packing.'],
 ['Why does closed-lid mode need permission?','Keeping a closed MacBook awake temporarily changes system sleep settings. You can approve a manual session or set up one-time authorization for automatic use. Open-lid mode needs no administrator approval.']
 ],[
+['怎么安装和卸载？','打开 DMG，把 LidBrew 拖入「应用程序」，无需终端或开发工具。需要随 Mac 启动时，可在设置开启「登录时启动」。选择「卸载 LidBrew」会断开客户端、清理设置和历史，并把应用移至废纸篓。'],
 ['支持哪些 AI 客户端？','Codex 本地任务可直接识别。Claude Code 和 Antigravity 需在设置中连接后重启客户端。Gemini、豆包、Grok Bot 桌面版为实验性支持，需在「客户端」分别开启，每个应用最多计为一项。'],
 ['熄屏之后还能跟踪吗？','LidBrew 读取本地事件和缓存，不依赖聊天窗口一直可见。请保持应用和客户端运行。版本更新、日志缺失或缓存写入延迟可能影响检测，合盖前请确认任务已识别。'],
 ['怎么知道任务结束了？','开启「任务结束通知」即可接收提醒。在「设置与任务历史」查看开始时间、耗时和结束状态。具体执行结果请在 AI 客户端中确认。'],
@@ -43,9 +45,9 @@ questions:[[
 ['为什么合盖需要管理员权限？','合盖后保持唤醒需要临时更改系统睡眠设置。手动守护可单次授权，自动合盖需在设置中完成一次授权。仅开盖守护无需管理员权限。']
 ]],
 final:['Let your Mac take the night shift.','今晚，让 Mac 值夜班。'],top:['Back to top ↑','回到顶部 ↑'],
-install:['For Apple silicon Macs running macOS 14 or later. Unzip the download, move LidBrew to Applications and open it. Start with your Mac plugged in.','适用于运行 macOS 14 及以上系统的 Apple 芯片 Mac。解压后将 LidBrew 拖入「应用程序」并打开。首次使用建议接上电源。'],
+install:['One DMG for Apple silicon and Intel Macs running macOS 14 or later. Open the disk image, drag LidBrew to Applications, then launch it from there.','适用于 macOS 14 及以上的 Apple 芯片和 Intel Mac。打开 DMG，将 LidBrew 拖到右侧的「应用程序」，再从「应用程序」启动。'],
 sign:['Preview build · Locally signed, not notarized by Apple. macOS may block it. Only open software you trust.','预览版采用本地签名，尚未经 Apple 公证，macOS 可能阻止打开。请仅运行你信任的软件。'],
-zip:['Download ZIP · 2.7 MB','下载 ZIP · 2.7 MB'],
+dmg:['Download DMG · v2.4.0','下载 DMG · v2.4.0'],
 states:[[
 ['Automatic mode','Safe to close the lid','Plugged in · Unlimited','Sleep after all tasks finish','00:24:16'],
 ['Lid closed','Still working','Waiting for Gemini','Your Mac stays awake','00:25:43'],

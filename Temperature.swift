@@ -1,6 +1,7 @@
 import Foundation
 import IOKit
 
+#if arch(arm64)
 // Apple Silicon HID temperature services are not exposed by the public SDK.
 @_silgen_name("IOHIDEventSystemClientCreate") private func makeClient(_ a: CFAllocator?) -> Unmanaged<CFTypeRef>?
 @_silgen_name("IOHIDEventSystemClientSetMatching") private func matchHID(_ client: CFTypeRef, _ dict: CFDictionary)
@@ -24,3 +25,8 @@ final class Sensors {
         return result
     }
 }
+
+#else
+// Intel retains the system thermal-state safeguard without the Apple silicon HID probe.
+final class Sensors { func readings() -> [String:Double] { [:] } }
+#endif

@@ -81,15 +81,20 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
         message = L("已请求睡眠","Sleep requested")
     }
 
+    var welcome:NSWindow?
+    var setupLid = false
+    var removing = false
+    let updates = Updates()
     var panel: Panel?
     @objc func presentPanel() {
+        if let welcome { welcome.makeKeyAndOrderFront(nil); return }
         if panel == nil { panel = Panel(self) }
         panel?.refresh()
         NSApp.activate(ignoringOtherApps: true)
         panel?.makeKeyAndOrderFront(nil)
     }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if panel != nil { presentPanel() }
+        presentPanel()
         return true
     }
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -136,6 +141,7 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
             case #selector(showSettings): entry.title = L("设置与任务历史…","Settings & History…")
             case #selector(displaySleepNow): entry.title = L("立即熄屏","Turn Display Off Now")
             case #selector(sleepNow): entry.title = L("立即睡眠","Sleep Now")
+            case #selector(checkUpdates): entry.title = L("检查更新…","Check for Updates…")
             case #selector(stop): entry.title = L("结束并恢复睡眠设置","Stop and restore sleep settings")
             case #selector(NSApplication.terminate(_:)): entry.title = L("退出 LidBrew","Quit LidBrew")
             default: break
@@ -168,16 +174,14 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
         menu.addItem(.separator())
         stopItem = menu.addItem(withTitle: L("结束并恢复睡眠设置", "Stop and restore sleep settings"), action: #selector(stop), keyEquivalent: "s")
         stopItem.target = self
+        menu.addItem(withTitle:L("检查更新…","Check for Updates…"),action:#selector(checkUpdates),keyEquivalent:"").target = self
         menu.addItem(withTitle: L("退出 LidBrew", "Quit LidBrew"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
-        tick()
-        presentPanel()
-        let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in self?.tick() }
-        RunLoop.main.add(timer, forMode: .common)
+        introduce()
     }
 
     func start(hours: Int, lid: Bool, automatic:Bool = false) {
-        guard process == nil else { return }
+        guard process == nil, !removing, welcome == nil else { return }
         duration = hours * 3600
         if let problem = protection { message = L("未启动 · ", "Not started · ") + problem; tick(); return }
         let watch = (tracking || automatic) ? monitor : nil
@@ -248,12 +252,13 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
     }
 
     func tick() {
-        monitor.desktop.poll()
+        guard welcome == nil else { return }
+        if !removing { monitor.desktop.poll() }
         temperature = sensors.readings().filter { key,_ in
             let name = key.lowercased()
             return name.contains("tdie") || name.contains("cpu") || name.contains("gpu") || name.contains("soc")
         }.values.max()
-        if process == nil && (auto || tracking) && !automaticBusy && !quitting && panel?.model.scanning != true && NSApp.modalWindow == nil {
+        if process == nil && !removing && !setupLid && (auto || tracking) && !automaticBusy && !quitting && panel?.model.scanning != true && NSApp.modalWindow == nil {
             do {
                 _ = try monitor.finished(at:Date())
                 detected = monitor.count
@@ -352,6 +357,7 @@ final class Keeper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
         }
         if fallback { message += L(" · 跟踪中断，按时限结束", " · Tracking lost · Timer active") }
         if process != nil || (!auto && !tracking) { detected = nil }
+        if process == nil && !removing { updates.resumeIfIdle() }
         let active = process != nil
         sleepItem.isEnabled = !stopping && (!active || deadline != nil) && panel?.model.scanning != true
         sleepItem.toolTip = L("结束守护并让 Mac 睡眠，本地任务可能暂停。","Stop protection and sleep. Local tasks may pause.")
