@@ -192,3 +192,7 @@ bash integration-test.sh
 ```
 
 `test.sh` simulates power and watchdog behavior. `integration-test.sh` briefly prevents idle sleep and uses simulated lid readings and sleep calls. It won't put your Mac to sleep. For a physical test, save other work, run a short task and check the power log after reopening the lid.
+
+## License
+
+The source code is available under the [MIT License](LICENSE). The portrait, logo, icons, illustrations and other artwork are excluded. See [artwork and brand assets](ASSETS.md).
