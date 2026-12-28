@@ -24,6 +24,17 @@ func disabled() -> Bool? {
 }
 
 final class Keeper: NSObject, NSApplicationDelegate {
+    var panel: Panel?
+    @objc func presentPanel() {
+        if panel == nil { panel = Panel(self) }
+        panel?.refresh()
+        NSApp.activate(ignoringOtherApps: true)
+        panel?.makeKeyAndOrderFront(nil)
+    }
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !starts.isEmpty { presentPanel() }
+        return true
+    }
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let menu = NSMenu()
     let status = NSMenuItem()
@@ -56,6 +67,7 @@ final class Keeper: NSObject, NSApplicationDelegate {
         menu.autoenablesItems = false
         status.isEnabled = false
         menu.addItem(status)
+        menu.addItem(withTitle: "打开控制窗口", action: #selector(presentPanel), keyEquivalent: "").target = self
         menu.addItem(.separator())
         for (title,key) in [("仅接电运行 · 拔电后结束","requireAC"),("跟踪当前 Codex 任务 · 完成后 1 分钟结束","codex")] {
             let option = menu.addItem(withTitle: title, action: #selector(toggle(_:)), keyEquivalent: "")
@@ -82,6 +94,7 @@ final class Keeper: NSObject, NSApplicationDelegate {
         menu.addItem(withTitle: "退出 LidKeeper", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
         tick()
+        presentPanel()
         let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(timer, forMode: .common)
     }
@@ -185,6 +198,7 @@ final class Keeper: NSObject, NSApplicationDelegate {
         starts.forEach { $0.isEnabled = !active }
         stopItem.isEnabled = active && !stopping
         status.title = message
+        panel?.refresh()
         item.button?.image = NSImage(systemSymbolName: active ? "cup.and.saucer.fill" : "cup.and.saucer", accessibilityDescription: "LidKeeper")
         item.button?.toolTip = "LidKeeper · " + message
     }

@@ -1,6 +1,6 @@
 # LidKeeper
 
-macOS 菜单栏工具，为本机 AI 任务提供 1、4、8、12 小时的防睡眠时段。无需常驻安装或登录项。使用本机 Swift 编译器执行 `./build.sh`，双击 build/LidKeeper.app，点击菜单栏咖啡杯。
+macOS 菜单栏工具，为本机 AI 任务提供 1、4、8、12 小时的防睡眠时段。无需常驻安装或登录项。使用本机 Swift 编译器执行 `./build.sh`，双击 build/LidKeeper.app，直接使用控制窗口或点击菜单栏咖啡杯。关闭窗口后再次打开应用即可找回窗口。
 
 - 开盖运行使用 caffeinate -i，仅防空闲睡眠，允许屏幕熄灭。
 - 合盖运行通过系统管理员授权执行内嵌 guard.sh，使用 pmset -a disablesleep 1。等待菜单显示「合盖模式」后用 Control + Command + Q 锁屏，再合盖。保持接电和通风，严禁放进包中。此模式会影响整个系统的睡眠行为。

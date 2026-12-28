@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 app=build/LidKeeper.app
 mkdir -p "$app/Contents/MacOS"
 { echo 'let guardScript = #"""'; cat guard.sh; echo '"""#'; } > build/Guard.swift
-swiftc -O Protection.swift main.swift build/Guard.swift -o "$app/Contents/MacOS/LidKeeper"
+swiftc -O Panel.swift Protection.swift main.swift build/Guard.swift -o "$app/Contents/MacOS/LidKeeper"
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
