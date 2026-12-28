@@ -158,11 +158,12 @@ struct ClientSettings: View {
     @State var note = ""
     func status(_ client:DesktopClient) -> String {
         if !client.enabled { return L("未开启","Off") }
+        if !AXIsProcessTrusted() { return L("请在辅助功能中允许 LidBrew","Allow LidBrew in Accessibility") }
         switch monitor.states[client] {
         case .busy: return L("生成中","Generating")
         case .idle: return L("未检测到生成","No generation detected")
         case .closed: return L("未运行","Not running")
-        case .unavailable: return L("无法识别，请检查权限和聊天窗口","Check access and chat window")
+        case .unavailable: return L("无法读取，请打开聊天窗口","Cannot read chat. Open its window")
         case nil: return L("检测中…","Checking…")
         }
     }
@@ -179,7 +180,7 @@ struct ClientSettings: View {
                                 note = L("请重启 Antigravity 后再发起任务。","Restart Antigravity before your next task.")
                             } catch { note = L("无法更新配置，请检查文件格式和权限。","Check file format and permissions.") }
                         }
-                    }
+                    }.disabled(keeper.process != nil)
                     Text(L("连接会更新 ~/.gemini/config/hooks.json。Claude Code 请在「设置」中连接。","Updates ~/.gemini/config/hooks.json. Connect Claude Code in Settings.")).foregroundStyle(.secondary)
                     if !note.isEmpty { Text(note) }
                 }
@@ -190,9 +191,13 @@ struct ClientSettings: View {
                                 Text(client.title)
                                 Text(status(client)).font(.caption).foregroundStyle(.secondary)
                             }
-                        }.toggleStyle(.switch)
+                        }.toggleStyle(.switch).disabled(keeper.process != nil)
                     }
                     if !AXIsProcessTrusted() {
+                        Text(L("更新后若开关已开启，请移除旧条目，再添加当前版本。","Already enabled after an update? Remove the old entry and add this copy.")).font(.callout)
+                        Button(L("在 Finder 中显示 LidBrew","Show LidBrew in Finder")) {
+                            NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+                        }
                         Button(L("打开辅助功能设置","Open Accessibility settings")) {
                             AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String:true] as CFDictionary)
                             NSWorkspace.shared.open(URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
@@ -201,7 +206,7 @@ struct ClientSettings: View {
                     Text(L("允许辅助功能并保持对话窗口打开。按应用识别停止生成按钮，可能漏掉后台对话。自动守护可在设置中调整。","Allow Accessibility and keep the chat visible. Stop buttons indicate activity per app. Background chats may be missed. Manage automatic mode in Settings.")).foregroundStyle(.secondary)
                 }
                 if keeper.process != nil { Text(L("结束守护后可修改连接。","Stop protection to change connections.")) }
-            }.formStyle(.grouped).scrollContentBackground(.hidden).tint(Brew.green).disabled(keeper.process != nil)
+            }.formStyle(.grouped).scrollContentBackground(.hidden).tint(Brew.green)
         }
     }
 }

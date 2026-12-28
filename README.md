@@ -91,6 +91,10 @@ Automatic mode uses the power preference for **Unlimited**. On launch, Unlimited
 
 ## FAQ
 
+### Why are all three desktop apps unavailable?
+
+Allow the running copy of LidBrew in **System Settings → Privacy & Security → Accessibility**. If an entry stops working after an update or rebuild, remove it and add the current copy. Open each chat window and check **Apps**. No generation detected indicates a readable window. Verify that it changes to Generating during a response. Local builds use ad hoc signing by default. Set `LIDBREW_SIGN_IDENTITY` to use a consistent signing identity.
+
 ### Why is Start manually dimmed?
 
 Check the power status at the top of the window. If your Mac is on battery, plug it in or turn off **Power adapter only**.
