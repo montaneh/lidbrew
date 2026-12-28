@@ -27,20 +27,44 @@ final class Keeper: NSObject, NSApplicationDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let menu = NSMenu()
     let status = NSMenuItem()
+    var options = [NSMenuItem]()
+    var tasks: Tasks?
+    var reason: String?
+    var requireAC: Bool { UserDefaults.standard.bool(forKey: "requireAC") }
+    var protection: String? { risk(ProcessInfo.processInfo.thermalState, Power.current(), requireAC) }
+
+    @objc func toggle(_ sender: NSMenuItem) {
+        guard process == nil, let key = sender.representedObject as? String else { return }
+        sender.state = sender.state == .on ? .off : .on
+        UserDefaults.standard.set(sender.state == .on, forKey: key)
+    }
+
     var starts = [NSMenuItem]()
     var stopItem = NSMenuItem()
     var process: Process?
     var marker: String?
     var duration = 0
     var deadline: Date?
+    var fallback = false
     var stopping = false
     var quitting = false
     var message = "待机 · 使用系统睡眠设置"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        _ = NotificationCenter.default.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification,
+                                              object: nil, queue: .main) { [weak self] _ in self?.tick() }
         menu.autoenablesItems = false
         status.isEnabled = false
         menu.addItem(status)
+        menu.addItem(.separator())
+        for (title,key) in [("仅接电运行 · 拔电后结束","requireAC"),("跟踪当前 Codex 任务 · 完成后 1 分钟结束","codex")] {
+            let option = menu.addItem(withTitle: title, action: #selector(toggle(_:)), keyEquivalent: "")
+            option.target = self
+            option.representedObject = key
+            option.state = UserDefaults.standard.bool(forKey: key) ? .on : .off
+            options.append(option)
+        }
+        menu.addItem(withTitle: "高温及低电量保护 · 始终开启", action: nil, keyEquivalent: "").isEnabled = false
         for lid in [true, false] {
             menu.addItem(.separator())
             let label = menu.addItem(withTitle: lid ? "合盖运行 · 需管理员授权" : "开盖运行 · 允许屏幕熄灭", action: nil, keyEquivalent: "")
@@ -64,6 +88,12 @@ final class Keeper: NSObject, NSApplicationDelegate {
 
     @objc func start(_ sender: NSMenuItem) {
         guard process == nil else { return }
+        if let problem = protection { message = "未启动 · " + problem; tick(); return }
+        let watch = UserDefaults.standard.bool(forKey: "codex") ? Tasks() : nil
+        if let watch {
+            watch.scan(root: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex/sessions"))
+            if watch.count == 0 { message = "未检测到运行中的 Codex 任务 · 请取消跟踪或稍后重试"; tick(); return }
+        }
         let seconds = abs(sender.tag) * 3600
         duration = seconds
         do {
@@ -76,23 +106,28 @@ final class Keeper: NSObject, NSApplicationDelegate {
                 alert.addButton(withTitle: "取消")
                 NSApp.activate(ignoringOtherApps: true)
                 guard alert.runModal() == .alertFirstButtonReturn else { return }
+                if let problem = protection { message = "未启动 · " + problem; tick(); return }
                 let path = "/private/tmp/LidKeeper-" + UUID().uuidString
                 try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: false)
                 marker = path
                 let script = guardScript.replacingOccurrences(of: "'", with: "'\\''")
-                let command = "/bin/bash -c '\(script)' guard \(path) \(getpid()) \(seconds)"
+                let command = "/bin/bash -c '\(script)' guard \(path) \(getpid()) \(seconds) \(requireAC ? 1 : 0)"
                 let apple = "on run argv\n do shell script (item 1 of argv) with administrator privileges\nend run"
                 process = try run("/usr/bin/osascript", ["-e", apple, command])
             } else {
                 process = try run("/usr/bin/caffeinate", ["-i", "-t", String(seconds), "-w", String(getpid())])
                 deadline = Date().addingTimeInterval(Double(seconds))
             }
+            tasks = watch
         } catch { cleanup(); message = "启动失败 · " + error.localizedDescription }
         tick()
     }
 
     func cleanup() {
         if let path = marker { _ = rmdir(path) }
+        tasks = nil
+        fallback = false
+        reason = nil
         marker = nil
         process = nil
         deadline = nil
@@ -110,6 +145,7 @@ final class Keeper: NSObject, NSApplicationDelegate {
         if let p = process, !p.isRunning {
             let warning = marker != nil && disabled() != false
             message = warning ? "请检查睡眠设置" : (p.terminationStatus == 0 || stopping ? "已结束 · 使用系统睡眠设置" : "未启动或已中断 · 请检查授权和电量")
+            if !warning, let reason { message = "已结束 · " + reason }
             cleanup()
             if warning {
                 let alert = NSAlert()
@@ -120,6 +156,18 @@ final class Keeper: NSObject, NSApplicationDelegate {
             if quitting { NSApp.reply(toApplicationShouldTerminate: true); return }
         }
         if process != nil {
+            if !stopping {
+                reason = protection
+                if reason == nil, let watch = tasks {
+                    do {
+                        if try watch.finished(at: Date()) { reason = "Codex 任务已结束" }
+                    } catch {
+                        tasks = nil
+                        fallback = true
+                    }
+                }
+                if reason != nil { stop(); return }
+            }
             if stopping { message = "正在结束，请完成或取消授权…" }
             else if marker != nil && disabled() != true { message = "等待授权或系统确认 · 请勿合盖" }
             else {
@@ -128,7 +176,12 @@ final class Keeper: NSObject, NSApplicationDelegate {
                 message = (marker == nil ? "开盖模式" : "合盖模式") + " · 剩余约 \(mins) 分钟"
             }
         }
+        if !stopping, let watch = tasks {
+            message += watch.count > 0 ? " · 跟踪 \(watch.count) 个任务" : " · 任务结束，等待 1 分钟"
+        }
+        if fallback { message += " · 跟踪中断，按时限结束" }
         let active = process != nil
+        options.forEach { $0.isEnabled = !active }
         starts.forEach { $0.isEnabled = !active }
         stopItem.isEnabled = active && !stopping
         status.title = message

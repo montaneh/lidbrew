@@ -9,7 +9,7 @@ sed 's|/usr/bin/pmset|"$d/mock"|g' guard.sh > "$d/test"
 cat > "$d/mock" <<'MOCK'
 #!/bin/bash
 case "$1" in
--g) if [ "$2" = batt ]; then echo "InternalBattery $(cat "$d/batt")%;"; else echo "SleepDisabled $(cat "$d/state")"; fi ;;
+-g) if [ "$2" = batt ]; then if [ -e "$d/ac" ]; then echo "AC Power"; fi; echo "InternalBattery $(cat "$d/batt")%;"; else echo "SleepDisabled $(cat "$d/state")"; fi ;;
 -a) echo "$3" > "$d/state"; echo "$3" >> "$d/log";;
 esac
 MOCK
@@ -21,23 +21,27 @@ echo 80 > "$d/batt"
 echo 1 > "$d/state"
 if bash "$d/test" "$d" $$ 1; then exit 1; fi
 [ ! -e "$d/log" ]
-for mode in timeout battery stop crash; do
+for mode in timeout battery stop crash unplug; do
   echo 0 > "$d/state"
   echo 80 > "$d/batt"
   mkdir "$d/live"
   sleep 30 & owner=$!
   seconds=10
   if [ "$mode" = timeout ]; then seconds=1; fi
-  bash "$d/test" "$d/live" "$owner" "$seconds" & job=$!
+  ac=0
+  if [ "$mode" = unplug ]; then touch "$d/ac"; ac=1; fi
+  start=$SECONDS
+  bash "$d/test" "$d/live" "$owner" "$seconds" "$ac" & job=$!
   sleep 0.5
   [ "$(cat "$d/state")" = 1 ]
   case "$mode" in
+    unplug) rm "$d/ac";;
     battery) echo 19 > "$d/batt";;
     stop) rmdir "$d/live";;
     crash) kill "$owner"; wait "$owner" 2>/dev/null || true;;
   esac
   wait "$job"
-  [ "$SECONDS" -lt 30 ] && [ "$(cat "$d/state")" = 0 ] || exit 1
+  [ "$((SECONDS-start))" -lt 8 ] && [ "$(cat "$d/state")" = 0 ] || exit 1
   kill "$owner" 2>/dev/null || true
   wait "$owner" 2>/dev/null || true
   rmdir "$d/live" 2>/dev/null || true
