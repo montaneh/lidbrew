@@ -41,10 +41,12 @@ final class Keeper: NSObject, NSApplicationDelegate {
     var tracking = true
     var tasks: Tasks?
     var reason: String?
-    var requireAC: Bool { UserDefaults.standard.bool(forKey: "requireAC") }
+    var unlimitedAC = true
+    var timedAC: Bool { UserDefaults.standard.bool(forKey: "requireAC") }
+    var requireAC: Bool { unlimited ? unlimitedAC : timedAC }
     var unlimited: Bool { duration == 0 }
     var openMarker: String?
-    var protection: String? { risk(ProcessInfo.processInfo.thermalState, Power.current(), unlimited || requireAC) }
+    var protection: String? { risk(ProcessInfo.processInfo.thermalState, Power.current(), requireAC) }
 
     var stopItem = NSMenuItem()
     var process: Process?
@@ -91,7 +93,7 @@ final class Keeper: NSObject, NSApplicationDelegate {
                 alert.messageText = unlimited ? "合盖运行，不设时限？" : "合盖运行 \(hours) 小时？"
                 alert.informativeText = "将暂时关闭全系统睡眠。请接电、保持通风，切勿放入包中。电池供电降至 20% 时结束。授权后等窗口显示「可以合盖了」再合盖。请先手动锁屏。"
                 if unlimited {
-                    alert.informativeText = "仅接电时保持唤醒，拔电或过热后停止。装包前请先结束并确认睡眠已恢复。请锁屏并保持通风。" + (tracking ? "跟踪异常或 30 分钟无进展也会停止。" : "未跟踪任务，需手动结束。")
+                    alert.informativeText = (requireAC ? "仅接电时保持唤醒，拔电即停。" : "拔电后继续运行，电池供电降至 20% 时停止。") + "系统过热时停止。装包前请先结束并确认睡眠已恢复。请锁屏并保持通风。" + (tracking ? "跟踪异常或 30 分钟无进展也会停止。" : "未跟踪任务，需手动结束。")
                 }
                 alert.addButton(withTitle: "继续授权")
                 alert.addButton(withTitle: "取消")
@@ -102,14 +104,14 @@ final class Keeper: NSObject, NSApplicationDelegate {
                 try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: false)
                 marker = path
                 let script = guardScript.replacingOccurrences(of: "'", with: "'\\''")
-                let command = "/bin/bash -c '\(script)' guard \(path) \(getpid()) \(seconds) \((unlimited || requireAC) ? 1 : 0)"
+                let command = "/bin/bash -c '\(script)' guard \(path) \(getpid()) \(seconds) \(requireAC ? 1 : 0)"
                 let apple = "on run argv\n do shell script (item 1 of argv) with administrator privileges\nend run"
                 process = try run("/usr/bin/osascript", ["-e", apple, command])
             } else if unlimited {
                 let path = "/private/tmp/LidKeeper-" + UUID().uuidString
                 try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: false)
                 openMarker = path
-                process = try run("/bin/bash", ["-c",guardScript,"guard",path,String(getpid()),"0","1","open"])
+                process = try run("/bin/bash", ["-c",guardScript,"guard",path,String(getpid()),"0",requireAC ? "1" : "0","open"])
                 deadline = .distantFuture
             } else {
                 process = try run("/usr/bin/caffeinate", ["-i", "-t", String(seconds), "-w", String(getpid())])
@@ -176,7 +178,7 @@ final class Keeper: NSObject, NSApplicationDelegate {
             else if marker != nil && disabled() != true { message = "等待授权或系统确认 · 请勿合盖" }
             else if unlimited {
                 deadline = .distantFuture
-                message = (marker == nil ? "开盖模式" : "合盖模式") + " · 不限时 · 拔电即停"
+                message = (marker == nil ? "开盖模式" : "合盖模式") + (requireAC ? " · 不限时 · 拔电即停" : " · 不限时 · 允许电池供电")
             }
             else {
                 if deadline == nil { deadline = Date().addingTimeInterval(Double(duration)) }

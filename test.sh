@@ -21,7 +21,7 @@ echo 80 > "$d/batt"
 echo 1 > "$d/state"
 if bash "$d/test" "$d" $$ 1; then exit 1; fi
 [ ! -e "$d/log" ]
-for mode in timeout battery stop crash unplug infinite stale; do
+for mode in timeout battery stop crash unplug infinite batteryUnlimited stale; do
   echo 0 > "$d/state"
   echo 80 > "$d/batt"
   mkdir "$d/live"
@@ -30,9 +30,11 @@ for mode in timeout battery stop crash unplug infinite stale; do
   if [ "$mode" = timeout ]; then seconds=1; fi
   ac=0
   if [ "$mode" = unplug ]; then touch "$d/ac"; ac=1; fi
+  if [ "$mode" = batteryUnlimited ]; then seconds=0; fi
   if [ "$mode" = infinite ] || [ "$mode" = stale ]; then
     seconds=0
-    if bash "$d/test" "$d/live" "$owner" 0 0; then exit 1; fi
+    ac=1
+    if bash "$d/test" "$d/live" "$owner" 0 1; then exit 1; fi
     touch "$d/ac"
   fi
   start=$SECONDS
@@ -43,6 +45,7 @@ for mode in timeout battery stop crash unplug infinite stale; do
     infinite) sleep 3; [ "$(cat "$d/state")" = 1 ]; rm "$d/ac";;
     stale) touch -t 202001010000 "$d/live";;
     unplug) rm "$d/ac";;
+    batteryUnlimited) sleep 3; [ "$(cat "$d/state")" = 1 ]; echo 20 > "$d/batt";;
     battery) echo 19 > "$d/batt";;
     stop) rmdir "$d/live";;
     crash) kill "$owner"; wait "$owner" 2>/dev/null || true;;

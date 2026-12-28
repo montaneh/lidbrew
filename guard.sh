@@ -4,7 +4,7 @@ marker=$1
 owner=$2
 duration=$3
 require_ac=${4:-0}
-if [ "$duration" = 0 ]; then require_ac=1; fi
+if [ "$duration" = 0 ]; then require_ac=${4:-1}; fi
 heartbeat() {
   [ "$duration" != 0 ] && return 0
   local stamp now

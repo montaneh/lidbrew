@@ -9,7 +9,7 @@ final class Display: ObservableObject {
     @Published var hours = 0
     var unlimited: Bool { hours == 0 }
     @Published var tracking = true
-    @Published var plugged = false
+    @Published var plugged = true
     @Published var note = ""
     @Published var end: Date?
     @Published var count: Int?
@@ -23,7 +23,7 @@ final class Display: ObservableObject {
         stopping = app.stopping
         end = app.deadline
         tracking = app.tracking
-        plugged = app.requireAC
+        plugged = (running ? app.unlimited : unlimited) ? app.unlimitedAC : app.timedAC
         count = app.tasks?.count
         grace = app.tasks?.idleSince?.addingTimeInterval(60)
         fallback = app.fallback
@@ -51,6 +51,7 @@ final class Display: ObservableObject {
         guard let app = keeper else { return }
         guard !running else { return }
         if key == "codex" { app.tracking = value }
+        else if unlimited { app.unlimitedAC = value }
         else { UserDefaults.standard.set(value, forKey:key) }
         app.message = "待机"
         refresh(app)
@@ -68,7 +69,7 @@ final class Display: ObservableObject {
         if scanning { return "正在检查运行条件…" }
         if !running { return lid ? "屏幕熄灭后，任务也能继续运行。" : "屏幕可以熄灭，合盖后 Mac 仍会睡眠。" }
         guard let end else { return "请在系统窗口中完成管理员授权。" }
-        if unlimited { return "∞  不限时 · 拔掉电源后停止" }
+        if unlimited { return plugged ? "∞  不限时 · 拔掉电源后停止" : "∞  不限时 · 电池供电降至 20% 时停止" }
         let minutes = max(0,Int(ceil(end.timeIntervalSince(now)/60)))
         let left = minutes >= 60 ? "\(minutes / 60) 小时" + (minutes % 60 == 0 ? "" : " \(minutes % 60) 分钟") : "\(minutes) 分钟"
         return "剩余 " + left + " · " + end.formatted(date:.omitted,time:.shortened) + " 结束"
@@ -128,7 +129,7 @@ struct Controls: View {
                     } else {
                         Label(model.unlimited ? "未跟踪任务，请手动结束" : (model.fallback ? "跟踪中断，按时限结束" : "按设定时长结束"),systemImage:"clock")
                     }
-                    if model.plugged || model.unlimited { Label("断开电源后结束",systemImage:"powerplug") }
+                    if model.plugged { Label("断开电源后结束",systemImage:"powerplug") }
                 }.labelStyle(.titleAndIcon).frame(maxWidth:.infinity,alignment:.leading).padding(20).background(.background.opacity(0.65),in:RoundedRectangle(cornerRadius:18))
             } else {
                 HStack {
@@ -144,8 +145,7 @@ struct Controls: View {
                     Divider().padding(.leading,35)
                     row("terminal","跟踪 Codex 任务",model.unlimited ? "任务结束或 30 分钟无进展时停止" : "当前任务全部结束 1 分钟后停止",Binding(get:{ model.tracking },set:{ model.option("codex",$0) }))
                     Divider().padding(.leading,35)
-                    row("powerplug","仅接电时运行",model.unlimited ? "不限时模式必须接电，拔电即停" : "拔掉电源后停止",Binding(get:{ model.unlimited || model.plugged },set:{ model.option("requireAC",$0) }))
-                        .disabled(model.unlimited)
+                    row("powerplug","仅接电时运行",model.plugged ? "拔掉电源后停止" : "拔电后继续运行，电量降至 20% 时停止",Binding(get:{ model.plugged },set:{ model.option("requireAC",$0) }))
                 }.padding(.horizontal,15).padding(.vertical,3).background(.background.opacity(0.75),in:RoundedRectangle(cornerRadius:18))
             }
             Spacer(minLength:12)
@@ -161,13 +161,14 @@ struct Controls: View {
         }.padding(.horizontal,26).padding(.bottom,24).padding(.top,12)
         .frame(width:426,height:520)
         .onChange(of:model.hours) { _,_ in
-            if !model.running { model.keeper?.message = "待机"; model.note = "" }
+            if !model.running { if let app = model.keeper { app.message = "待机"; model.refresh(app) } }
         }
         .overlay(alignment:.topTrailing) {
             Menu {
                 Button("恢复推荐组合") {
                     model.lid = true
                     model.hours = 0
+                    model.keeper?.unlimitedAC = true
                     model.option("codex",true)
                 }.disabled(model.running || model.scanning)
                 Divider()
