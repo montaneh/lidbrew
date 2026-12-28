@@ -89,16 +89,7 @@ final class Keeper: NSObject, NSApplicationDelegate {
         do {
             if lid {
                 guard disabled() == false else { message = "无法确认系统允许睡眠，未更改"; tick(); return }
-                let alert = NSAlert()
-                alert.messageText = unlimited ? "合盖运行，不设时限？" : "合盖运行 \(hours) 小时？"
-                alert.informativeText = "将暂时关闭全系统睡眠。请接电、保持通风，切勿放入包中。电池供电降至 20% 时结束。授权后等窗口显示「可以合盖了」再合盖。请先手动锁屏。"
-                if unlimited {
-                    alert.informativeText = (requireAC ? "仅接电时保持唤醒，拔电即停。" : "拔电后继续运行，电池供电降至 20% 时停止。") + "系统过热时停止。装包前请先结束并确认睡眠已恢复。请锁屏并保持通风。" + (tracking ? "跟踪异常或 30 分钟无进展也会停止。" : "未跟踪任务，需手动结束。")
-                }
-                alert.addButton(withTitle: "继续授权")
-                alert.addButton(withTitle: "取消")
-                NSApp.activate(ignoringOtherApps: true)
-                guard alert.runModal() == .alertFirstButtonReturn else { return }
+                guard confirmLid(hours:hours, requireAC:requireAC, taskCount:watch?.count ?? 0) else { return }
                 if let problem = protection { message = "未启动 · " + problem; tick(); return }
                 let path = "/private/tmp/LidKeeper-" + UUID().uuidString
                 try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: false)

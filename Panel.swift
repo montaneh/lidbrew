@@ -112,8 +112,9 @@ struct Controls: View {
                 if model.running && !model.unlimited {
                     Circle().trim(from:0,to:model.progress).stroke(tint,style:StrokeStyle(lineWidth:3,lineCap:.round)).rotationEffect(.degrees(-90))
                 }
-                Image(systemName:model.unlimited ? "infinity" : (model.running ? "cup.and.saucer.fill" : "cup.and.saucer"))
-                    .font(.system(size:35,weight:.medium)).foregroundStyle(tint.gradient)
+                Image("LidKeeper").resizable().scaledToFit()
+                    .frame(width:model.running ? 70 : 84,height:model.running ? 70 : 84)
+                    .shadow(color:.black.opacity(0.10),radius:2,y:2)
             }.frame(width:78,height:78).accessibilityHidden(true)
             Text(model.title).font(.system(size:25,weight:.semibold)).padding(.top,15)
             Text(model.detail).foregroundStyle(.secondary).padding(.top,6)
