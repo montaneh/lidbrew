@@ -11,7 +11,7 @@
 <p align="center">你的 AI 需要咖啡，而你需要睡眠。</p>
 
 <p align="center">
-  <a href="https://montaneh.github.io/lidbrew-site/zh/">官网</a> · <a href="https://lidbrew-downloads.sedanhmt.workers.dev/github/zh/LidBrew-2.5.0-universal.dmg">下载 DMG · 2.5.0</a> · <a href="#从源码构建">从源码构建</a> · <a href="#第一次使用">第一次使用</a> · <a href="#常见问题">常见问题</a>
+  <a href="https://montaneh.github.io/lidbrew-site/zh/">官网</a> · <a href="https://lidbrew-downloads.sedanhmt.workers.dev/github/zh/LidBrew-2.5.1-universal.dmg">下载 DMG · 2.5.1</a> · <a href="#从源码构建">从源码构建</a> · <a href="#第一次使用">第一次使用</a> · <a href="#常见问题">常见问题</a>
 </p>
 
 **AI 没下班，我也不敢睡。**
@@ -50,7 +50,7 @@
 
 ### 下载 DMG
 
-1. [下载 LidBrew 2.5.0 通用安装包](https://lidbrew-downloads.sedanhmt.workers.dev/github/zh/LidBrew-2.5.0-universal.dmg)（[备用下载](https://montaneh.github.io/lidbrew-site/LidBrew-2.5.0-universal.dmg) · [SHA-256](https://montaneh.github.io/lidbrew-site/SHA256.txt)）。
+1. [下载 LidBrew 2.5.1 通用安装包](https://lidbrew-downloads.sedanhmt.workers.dev/github/zh/LidBrew-2.5.1-universal.dmg)（[备用下载](https://montaneh.github.io/lidbrew-site/LidBrew-2.5.1-universal.dmg) · [SHA-256](https://montaneh.github.io/lidbrew-site/SHA256.txt)）。
 2. 打开 DMG，将 LidBrew 拖入「应用程序」，从那里启动。
 
 无需终端或开发工具。当前版本使用本地签名，未经 Apple 公证，macOS 可能阻止打开。
@@ -112,9 +112,9 @@ open build/LidBrew.app
 
 如需仅手动启动，在**设置与任务历史**关闭「AI 任务开始时自动保持唤醒」。保持 LidBrew 运行，它会检测活跃任务和新会话。
 
-**当前源码版** 在主界面打开「合盖后继续运行」，按提示完成一次授权。授权成功后默认开启，自动守护会记住你之后的选择。自动和手动守护期间都能在开盖时直接切换，任务跟踪和剩余时间不变。切换时请保持开盖，等到「可以合盖了」再合盖。关闭开关后仍能开盖运行。
+主界面始终显示**「合盖后继续运行」**。完成一次管理员授权后，合盖守护默认开启。自动守护会记住你的选择。升级前如果关了这个开关，升级后仍会保持关闭。
 
-**2.5.0 安装包** 若已在守护，请先点「结束唤醒」，在「权限与连接」完成「合盖一次授权」，再开启「自动守护时允许合盖」。
+自动和手动守护期间都能直接切换，任务跟踪和剩余时间不变。切换时请保持开盖。关闭开关后，开盖守护仍会继续。重新开启后，等到显示**「可以合盖了」**再合盖。
 
 自动守护使用不限时模式的供电偏好。重新启动应用时，不限时模式默认恢复为仅充电时运行。手动停止后，同一个任务不会立刻重新触发守护。退出 LidBrew 后，自动守护也会停止。
 

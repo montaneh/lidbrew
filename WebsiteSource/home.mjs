@@ -44,11 +44,11 @@ platform:['macOS 14+   ·   Apple silicon & Intel   ·   v'+version,'macOS 14+  
 works:['Works with','支持的客户端'],doubao:['Doubao','豆包'],hook:['Who knows how long a task will take?','这次任务要跑多久？不用猜。'],
 flow:[[
 ['Start a task. Or come back later.','Automatic mode keeps your Mac awake on power, even between tasks. To use the battery too, turn off Power adapter only. Protection stops at 20% on battery.'],
-['Wait for the all-clear.','For closed-lid use, set up one-time authorization and enable it in Settings. Check your tasks and wait for “Safe to close the lid.” Lock your screen, then close your MacBook.'],
+['Wait for the all-clear.','Turn on “Keep awake with lid closed” in the main window. Approve once when prompted. Check your tasks and wait for “Safe to close the lid.” Lock your screen, then close your MacBook.'],
 ['Want your Mac to sleep afterward?','Turn off Stay online. After 60 seconds without a tracked task, LidBrew restores normal sleep settings. If the lid is still closed and checks pass, it requests sleep. A new task cancels the countdown.']
 ],[
 ['现在发任务，或稍后再发','自动守护默认开启。充电时，没有任务也能待命。想用电池待命，关闭「仅充电时运行」即可。电量降至 20% 时停止守护。'],
-['看到「可以合盖了」，再合盖','第一次使用时，在设置中完成一次授权，开启「自动守护时允许合盖」。核对任务，等提示出现后锁屏、合盖。'],
+['看到「可以合盖了」，再合盖','在主界面打开「合盖后继续运行」，按提示完成一次授权。任务运行中也能切换。核对任务，等提示出现后再锁屏、合盖。'],
 ['想让 Mac 忙完就睡？','关闭「随时在线」。最后一项任务结束 60 秒后，开盖只恢复原有设置，合盖且复查通过则请求睡眠。期间有新任务，倒计时就会取消。']
 ]],
 slept:['Mac asleep','Mac 已睡眠'],test:['Task-based protection · In one plugged-in test, sleep began 69 seconds after the last task ended. Only Doubao was active at display-off.','任务守护实测 · 这次测试中，Mac 在充电。熄屏时仅豆包仍在运行，最后一项任务结束 69 秒后，Mac 进入睡眠。'],
@@ -74,7 +74,7 @@ questions:[[
 ['What data does LidBrew keep?','Task tracking runs on your Mac. LidBrew uses status, identifiers and timestamps from local logs and caches without storing or uploading chat text. History shows the last 100 tasks. The download counter stores daily totals by version, source and language, with no visitor IDs.'],
 ['What if a task gets stuck?','With tracking enabled, Unlimited mode stops protection after 30 minutes without detected progress. For a firm cutoff, use a timer. Tracked sessions may end early when all tasks finish.'],
 ['Can I put my MacBook in a bag?','Never pack a running MacBook. Keep it on a hard, ventilated surface. LidBrew cannot detect a bag. Stop protection and confirm normal sleep settings are restored before packing.'],
-['Why does closed-lid mode need permission?','Keeping a closed MacBook awake temporarily changes system sleep settings. You can approve a manual session or set up one-time authorization for automatic use. Open-lid mode needs no administrator approval.']
+['Why does closed-lid mode need permission?','LidBrew temporarily changes system sleep settings. One-time approval enables closed-lid protection by default. You can switch it on or off while tasks run. Keep the lid open while switching. Manual sessions can also be approved individually. Open-lid protection needs no administrator approval.']
 ],[
 ['可以用手机远程唤醒已经睡着的 Mac 吗？','不可以。「随时在线」能让 Mac 提前保持清醒。请先设置好 Codex 远程连接，离开前用手机试连。Mac 需要联网，Codex 也要保持运行。'],
 ['最后一个任务结束后，Mac 会自动睡眠吗？','自动守护默认开启「随时在线」，任务结束后仍会待命。如果希望忙完就睡，请关闭「随时在线」。最后一项任务结束 60 秒后，开盖只恢复设置，合盖且复查通过才请求睡眠。'],
@@ -87,7 +87,7 @@ questions:[[
 ['LidBrew 会记录哪些信息？','任务跟踪在 Mac 本地进行。LidBrew 从日志和缓存中匹配任务状态、标识和时间，不保存或上传对话正文。任务历史保留最近 100 条。下载统计仅按日期、版本、来源和语言汇总，不存储访客标识。'],
 ['如果 AI 卡住了怎么办？','开启任务跟踪时，不限时模式下连续 30 分钟未检测到进展，守护将停止。需要明确的截止时间时可以选择定时模式，任务提前完成时也能提前结束守护。'],
 ['可以直接把电脑放进背包吗？','请勿将运行中的 MacBook 放进包里。使用时让电脑放在坚硬、通风的表面。LidBrew 无法识别背包，装包前请结束守护并确认系统睡眠设置已恢复。'],
-['为什么合盖需要管理员权限？','合盖后保持唤醒需要临时更改系统睡眠设置。手动守护可单次授权，自动合盖需在设置中完成一次授权。仅开盖守护无需管理员权限。']
+['为什么合盖需要管理员权限？','合盖运行需要临时更改系统睡眠设置。完成一次授权后，合盖守护默认开启。运行中也能在主界面直接切换，切换时请保持开盖。手动守护也可逐次授权。仅开盖运行无需管理员权限。']
 ]],
 final:['Let your Mac take the night shift.','今晚，让 Mac 值夜班。'],top:['Back to top ↑','回到顶部 ↑'],
 install:['One DMG for Apple silicon and Intel Macs running macOS 14 or later. Open the disk image, drag LidBrew to Applications, then launch it from there.','适用于 macOS 14 及以上的 Apple 芯片和 Intel Mac。打开 DMG，将 LidBrew 拖到右侧的「应用程序」，再从「应用程序」启动。'],

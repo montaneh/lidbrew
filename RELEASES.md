@@ -1,6 +1,42 @@
 # LidBrew for Mac
 
-[English](#250--build-20) · [简体中文](#250-构建-20)
+[English](#251--build-21) · [简体中文](#251-构建-21)
+
+## 2.5.1 · Build 21
+
+December 29, 2026 · macOS 14 or later · Apple silicon and Intel
+
+[Universal DMG](https://lidbrew-downloads.sedanhmt.workers.dev/github/en/LidBrew-2.5.1-universal.dmg) · [Alternative download](https://montaneh.github.io/lidbrew-site/LidBrew-2.5.1-universal.dmg)
+
+- **Keep awake with lid closed** stays in the main window. With your Mac open, switch it on or off during an Automatic or Manual session. Task tracking, the timer and the one-minute countdown continue.
+- One-time authorization now enables closed-lid protection by default. Automatic mode remembers your choice, including an earlier opt-out. Wait for **Safe to close the lid** before closing your Mac.
+- Battery, temperature and stalled-task protections still apply. Keep your Mac ventilated and confirm it’s asleep before packing it.
+- On 2.4.1 or later, use the menu bar coffee cup and choose **Check for Updates…**. If installation is waiting, finish your tasks, open the lid and click **Stop**.
+
+## 2.5.1 构建 21
+
+2026 年 12 月 29 日 · macOS 14 及以上 · Apple 芯片及 Intel
+
+[通用版 DMG](https://lidbrew-downloads.sedanhmt.workers.dev/github/zh/LidBrew-2.5.1-universal.dmg) · [备用下载](https://montaneh.github.io/lidbrew-site/LidBrew-2.5.1-universal.dmg)
+
+- **「合盖后继续运行」始终显示在主界面。** 开盖时，自动和手动守护都能直接切换。任务跟踪、剩余时长和结束倒计时保持不变。
+- 完成一次授权后默认开启合盖守护。自动模式会记住你的选择，升级也会保留此前手动关闭的设置。请等到「可以合盖了」再合盖。
+- 保留低电量、过热和任务停滞保护。运行时保持通风，装包前确认 Mac 已睡眠。
+- 2.4.1 及以上版本可点击菜单栏咖啡杯，选择「检查更新…」。若安装正在等待，请在任务完成后开盖，点「结束唤醒」。
+
+**SHA-256** · `LidBrew-2.5.1-universal.dmg`
+
+```text
+93fdaf234cc243c6cde946ed5cb4292c6527790547ad32d2ff017926e7f6bf95
+```
+
+[Build source / 构建源码](https://github.com/montaneh/lidbrew/commit/7dbf4fd42812cb2f7540583c0187030e5d75adc8) · [Sparkle feed / 更新源](https://montaneh.github.io/lidbrew-site/appcast.xml)
+
+This preview is locally signed and has no Apple notarization. Sparkle verifies the feed and download signatures.
+
+预览版采用本地签名，未经 Apple 公证。Sparkle 会验证更新源和安装包的签名。
+
+---
 
 ## 2.5.0 · Build 20
 

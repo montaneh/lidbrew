@@ -1,5 +1,5 @@
 // Verified against the indicated source snapshot. Review the text before changing this revision.
-const snapshot = 'https://github.com/montaneh/lidbrew/blob/066f42ba8d42d4943dd5ff7426212adc144eaab1/';
+const snapshot = 'https://github.com/montaneh/lidbrew/blob/7dbf4fd42812cb2f7540583c0187030e5d75adc8/';
 const list = items => '<ol>' + items.map(x => '<li>'+x+'</li>').join('') + '</ol>';
 const table = rows => '<table>' + rows.map((row,i) => '<tr>' + row.map((x,j) =>
   i && j ? '<td>'+x+'</td>' : '<th scope="'+(i?'row':'col')+'">'+x+'</th>').join('')+'</tr>').join('')+'</table>';
@@ -8,8 +8,8 @@ export function guides(zh) {
   const t = (en,cn) => zh ? cn : en;
   const source = (file,lines) => '<a href="'+snapshot+file+'.swift#'+lines+'">'+file+'.swift ↗</a>';
   const closed = t(
-    'Plug in your Mac. If protection is active, choose Stop before setup. Under <b>Settings &amp; History</b>, set up <b>One-time lid authorization</b> with administrator approval. Enable <b>Allow closed-lid use in automatic mode</b>.',
-    '给 Mac 充电。如果守护已启动，先点「结束唤醒」。打开「设置与任务历史」，用管理员权限完成「合盖一次授权」，打开「自动守护时允许合盖」。');
+    'Plug in your Mac. In the main window, turn on <b>Keep awake with lid closed</b> and approve the one-time administrator request if prompted. You can change this setting while tasks run. Keep the lid open while switching.',
+    '给 Mac 充电。在主界面打开「合盖后继续运行」，首次使用时按提示完成一次管理员授权。任务运行中也能切换，切换时请保持开盖。');
   const confirm = t(
     'Check that every local task appears and wait for <b>Safe to close the lid</b>. Lock with ⌃⌘Q, then close the lid. Leave your Mac on a hard, ventilated surface.',
     '核对每项本地任务，等到显示「可以合盖了」。按 ⌃⌘Q 锁屏后合盖，让 Mac 留在通风的硬质桌面上。');
@@ -37,10 +37,10 @@ export function guides(zh) {
           '只打开窗口不会计入任务。试着在本机发起一轮新任务，再看守护列表。LidBrew 从 <code>~/.codex/sessions</code> 读取近期会话事件。纯远端任务、日志缺失或会话过早都可能无法识别。')+'<p>'+timer+'</p>'],
         done,
         [t('Just want a dark display?', '开盖，只让屏幕休息'), t(
-          'Leave automatic closed-lid use off. With protection active, choose <b>Turn Display Off Now</b>. Lock separately with ⌃⌘Q before stepping away. Open-lid protection needs no administrator approval.',
-          '保持「自动守护时允许合盖」关闭，确认守护已启动后点「立即熄屏」。离座前另按 ⌃⌘Q 锁屏。开盖守护无需管理员授权。')]
+          'Leave <b>Keep awake with lid closed</b> off. With protection active, choose <b>Turn Display Off Now</b>. Lock separately with ⌃⌘Q before stepping away. Open-lid protection needs no administrator approval.',
+          '保持「合盖后继续运行」关闭，确认守护已启动后点「立即熄屏」。离座前另按 ⌃⌘Q 锁屏。开盖守护无需管理员授权。')]
       ],
-      refs:[source('main','L289-L292'),source('main','L477-L503'),source('Protection','L117-L147')]
+      refs:[source('main','L298-L310'),source('main','L333-L405'),source('Protection','L117-L147')]
     },
     {
       path:'tests/sleep/',label:t('Sleep test','睡眠测试'),
@@ -69,7 +69,7 @@ export function guides(zh) {
           t('Repeat with the lid open. Expect settings to return to normal without an explicit sleep request. Normal idle sleep can still occur.','再开盖运行一轮作对照。预期只恢复设置，不主动请求睡眠。系统仍可能按原有设置自行睡眠。')
         ])]
       ],
-      refs:[source('Checks','L60-L103'),source('Protection','L137-L147'),source('main','L441-L465'),source('main','L477-L503')]
+      refs:[source('Checks','L60-L103'),source('Protection','L137-L147'),source('main','L551-L575'),source('main','L610-L638')]
     },
     {
       path:'guides/claude-code/', label:'Claude Code',
@@ -97,7 +97,7 @@ export function guides(zh) {
       teaser:t('Compare six clients, required permissions and limits.','对照六款客户端的识别方式与限制。'),
       intro:t('Codex works directly. Claude Code and Antigravity need local hooks. Gemini, Doubao and Grok Bot for Mac are experimental. Confirm detection before closing the lid.','Codex 可直接识别。Claude Code 和 Antigravity 需要连接。Gemini、豆包与 Grok Bot 的 Mac 桌面版仍在实验中，合盖前请确认实际识别结果。'),
       sections:[
-        [t('What LidBrew reads','各客户端的识别方式'),t('This is a review of LidBrew 2.5.0 detection logic. Individual client versions and power conditions have not all been tested on hardware.','下表按 LidBrew 2.5.0 的识别逻辑整理。各客户端版本与供电条件尚未逐项完成真机验证。')+table(zh?[
+        [t('What LidBrew reads','各客户端的识别方式'),t('This is a review of LidBrew 2.5.1 detection logic. Individual client versions and power conditions have not all been tested on hardware.','下表按 LidBrew 2.5.1 的识别逻辑整理。各客户端版本与供电条件尚未逐项完成真机验证。')+table(zh?[
           ['客户端','如何开启','本机信号'],['Codex','直接识别','本地会话的开始、完成与中止事件。'],['Claude Code','连接后重启','指令提交、工具调用与停止事件。'],['Antigravity','连接后重启','本地钩子记录的会话事件。'],['Gemini','实验性，单独开启','诊断日志中的请求和响应结束事件。'],['豆包','实验性，单独开启','前端日志中同一会话的开始和结束。'],['Grok Bot','实验性，单独开启','本地消息缓存中的请求和对应文字回复。']
         ]:[
           ['Client','Setup','Local signal'],['Codex','Direct','Session start, completion and interruption.'],['Claude Code','Connect, restart','Prompt, tool and stop events.'],['Antigravity','Connect, restart','Session events via local hooks.'],['Gemini','Experimental · opt in','Request and stream-end events in diagnostics.'],['Doubao','Experimental · opt in','Start and end events matched by session in frontend logs.'],['Grok Bot','Experimental · opt in','Requests matched to text replies in the local message cache.']
