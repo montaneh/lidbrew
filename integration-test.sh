@@ -10,7 +10,11 @@ let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().u
 try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:true)
 defer { try? FileManager.default.removeItem(at:dir) }
 let keeper = Keeper()
-precondition(keeper.auto)
+UserDefaults.standard.removeObject(forKey:"stayOnline")
+precondition(keeper.auto && keeper.stayOnline)
+defer { UserDefaults.standard.removeObject(forKey:"stayOnline") }
+UserDefaults.standard.set(false,forKey:"stayOnline")
+precondition(!keeper.stayOnline)
 UserDefaults.standard.set(false,forKey:"automatic")
 defer {UserDefaults.standard.removeObject(forKey:"automatic")}
 precondition(!keeper.auto)
@@ -132,6 +136,195 @@ keeper.sleepNow()
 precondition(powerErrors == 3)
 print("Display-only, manual sleep, cleanup ordering and failure checks passed")
 
+// Test AC transitions with an isolated event log and no hardware sleep requests.
+try emit("Stop")
+let online = Keeper()
+online.monitor.roots = [dir]
+online.lidSensor = { true }
+online.readSleepDisabled = { false }
+online.requestSleep = { calls += 1; return true }
+var source: Power? = Power(ac:false,percent:80)
+online.readPower = { source }
+var thermal: ProcessInfo.ThermalState = .nominal
+online.readThermalState = { thermal }
+let adapter = Power(ac:true,percent:80)
+let battery = Power(ac:false,percent:80)
+func settle() {
+    precondition(online.stopping || online.process == nil)
+    online.process?.waitUntilExit()
+    online.tick()
+    online.tick()
+    precondition(online.process == nil)
+}
+precondition(!online.stayOnline)
+UserDefaults.standard.removeObject(forKey:"stayOnline")
+precondition(online.stayOnline)
+precondition(online.unlimitedAC)
+online.tick()
+precondition(online.process == nil)
+source = adapter
+online.tick()
+let lease = online.process
+precondition(lease?.isRunning == true && online.onlineActive)
+online.monitor.idleSince = Date().addingTimeInterval(-120)
+online.monitor.lastProgress = Date().addingTimeInterval(-3600)
+online.tick()
+display.refresh(online)
+precondition(display.grace == nil && state(true) == .wait && !online.stopping)
+display.lid = true
+display.lidConfirmed = true
+precondition(state(true) == .ready)
+display.lidConfirmed = false
+precondition(state(true) == .wait)
+try emit("UserPromptSubmit")
+online.tick()
+precondition(online.tasks?.count == 1 && online.process === lease && !online.stopping)
+try emit("Stop")
+online.tick()
+precondition(online.tasks?.count == 0 && online.monitor.idleSince == nil && !online.completionPending)
+source = battery
+online.tick()
+settle()
+precondition(calls == 3 && !online.onlineActive && online.stayOnline)
+
+// The existing power switch controls idle standby too, with no extra setting.
+online.setAutomaticPower(false)
+precondition(online.onlineActive && !online.requireAC && online.process?.isRunning == true)
+source = Power(ac:false,percent:21)
+online.monitor.idleSince = Date().addingTimeInterval(-120)
+online.tick()
+precondition(!online.stopping && online.monitor.idleSince == nil)
+source = Power(ac:false,percent:20)
+online.tick()
+settle()
+precondition(calls == 3 && online.onlinePaused)
+source = battery
+online.tick()
+precondition(online.process == nil)
+source = adapter
+online.tick()
+precondition(online.onlineActive)
+for only in [true,false] {
+    let old = online.process
+    online.setAutomaticPower(only)
+    old?.waitUntilExit()
+    online.tick()
+    precondition(online.process !== old && online.process?.isRunning == true && online.requireAC == only)
+    precondition(!online.changingPower && online.onlineActive)
+}
+let continuous = online.process
+source = battery
+online.tick()
+precondition(online.process === continuous && online.onlineActive && !online.stopping)
+online.stop()
+settle()
+precondition(online.onlinePaused && !online.unlimitedAC)
+online.setStayOnline(false)
+// An active task retains the same process, even across a canceled countdown.
+try emit("UserPromptSubmit")
+online.tick()
+let onBattery = online.process
+precondition(onBattery != nil && !online.onlineActive)
+try emit("Stop")
+online.tick()
+precondition(online.monitor.idleSince != nil)
+source = adapter
+online.monitor.idleSince = Date().addingTimeInterval(-61)
+online.setStayOnline(true)
+precondition(online.onlineActive && online.monitor.idleSince == nil && !online.stopping)
+try emit("UserPromptSubmit")
+online.tick()
+online.setStayOnline(false)
+precondition(!Keeper().stayOnline)
+precondition(!online.onlineActive && online.process === onBattery && !online.stopping)
+online.setStayOnline(true)
+source = battery
+online.tick()
+precondition(online.onlineActive && online.process === onBattery && !online.stopping)
+online.setStayOnline(false)
+precondition(!online.onlineActive && online.process === onBattery && !online.stopping)
+try emit("Stop")
+online.tick()
+precondition(online.monitor.idleSince != nil)
+online.monitor.idleSince = Date().addingTimeInterval(-61)
+online.tick()
+settle()
+precondition(calls == 4)
+
+source = adapter
+online.setStayOnline(true)
+online.stop()
+settle()
+precondition(online.onlinePaused && calls == 4)
+online.setStayOnline(false)
+online.setStayOnline(true)
+online.sleepNow()
+settle()
+precondition(online.onlinePaused && calls == 5)
+source = battery
+online.tick()
+source = adapter
+online.tick()
+precondition(online.onlineActive)
+thermal = .serious
+online.tick()
+settle()
+thermal = .nominal
+online.tick()
+precondition(online.process == nil && online.onlinePaused)
+online.setStayOnline(false)
+online.setStayOnline(true)
+try emit("UserPromptSubmit")
+online.tick()
+source = Power(ac:false,percent:20)
+online.tick()
+settle()
+precondition(calls == 5 && !online.onlineActive)
+source = adapter
+online.unlimitedAC = true
+online.tick()
+precondition(online.onlineActive)
+source = battery
+online.tick()
+settle()
+try emit("Stop")
+online.tick()
+online.unlimitedAC = false
+source = adapter
+online.tick()
+source = nil
+online.tick()
+settle()
+precondition(online.onlinePaused)
+source = adapter
+online.setStayOnline(false)
+online.setStayOnline(true)
+online.updates.keeper = online
+var installs = 0
+precondition(online.updates.postponeIfProtected { installs += 1 })
+online.tick()
+precondition(!online.stopping && installs == 0) // lid closed
+try emit("UserPromptSubmit")
+online.lidSensor = { false }
+online.tick()
+precondition(!online.stopping && installs == 0) // still working
+try emit("Stop")
+online.tick()
+settle()
+precondition(installs == 1 && !online.updates.awaitingRestart)
+online.setStayOnline(false)
+online.setStayOnline(true)
+online.requestDisplaySleep = { displayCalls += 1; return true }
+online.displaySleepNow()
+precondition(displayCalls == 3 && online.onlineActive && !online.stopping)
+UserDefaults.standard.set(false,forKey:"automatic")
+online.tick()
+settle()
+precondition(!online.stayOnline && calls == 5)
+online.setStayOnline(false)
+UserDefaults.standard.removeObject(forKey:"automatic")
+print("Stay online: AC and battery standby, power switch, 21/20% cutoff, task handoff, countdown, stop, sleep, thermal, battery and manual override passed")
+
 // Simulate the helper and changes in pmset while retaining the original deadline.
 let simulated = Keeper()
 simulated.monitor.roots = [dir]
@@ -191,5 +384,8 @@ syntax.waitUntilExit()
 precondition(syntax.terminationStatus == 0)
 print("Auto-start, open/closed finish, manual stop and helper syntax passed")
 SWIFT
-swiftc -target "$(uname -m)-apple-macosx14.0" -F build/deps -framework Sparkle -Xlinker -rpath -Xlinker "$PWD/build/deps" Lifecycle.swift Panel.swift Confirmation.swift Protection.swift Clients.swift Temperature.swift Integration.swift Authorization.swift Settings.swift build/integration/main.swift build/Guard.swift -o build/integration/flow
+# Keep the unprivileged open-lid helper on simulated AC, regardless of host power.
+# test.sh covers physical-source checks separately with its own pmset mock.
+sed 's|/usr/bin/pmset|/bin/echo AC Power|g' build/Guard.swift > build/integration/Guard.swift
+swiftc -target "$(uname -m)-apple-macosx14.0" -F build/deps -framework Sparkle -Xlinker -rpath -Xlinker "$PWD/build/deps" Lifecycle.swift Panel.swift Confirmation.swift Protection.swift Clients.swift Temperature.swift Integration.swift Authorization.swift Settings.swift build/integration/main.swift build/integration/Guard.swift -o build/integration/flow
 build/integration/flow -autoLid NO -threshold 95

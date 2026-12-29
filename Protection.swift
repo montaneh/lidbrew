@@ -23,7 +23,7 @@ func risk(_ thermal: ProcessInfo.ThermalState, _ power: Power?, _ requireAC: Boo
     if thermal == .serious || thermal == .critical { return L("系统温度过高", "Mac is too hot") }
     guard let power else { return L("无法读取供电状态", "Power source unavailable") }
     if !power.ac {
-        if requireAC { return L("需要接通电源", "Connect a power adapter") }
+        if requireAC { return L("请给 Mac 充电", "Connect a power adapter") }
         guard let level = power.percent else { return L("无法读取电量", "Battery level unavailable") }
         if level <= 20 { return L("电量已降至 20% 或以下", "Battery at or below 20%") }
     }

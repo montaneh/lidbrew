@@ -9,7 +9,7 @@ export function guides(zh) {
   const source = (file,lines) => '<a href="'+snapshot+file+'.swift#'+lines+'">'+file+'.swift ↗</a>';
   const closed = t(
     'Plug in your Mac. Under <b>Settings &amp; History</b>, set up <b>One-time lid authorization</b> with administrator approval. Enable <b>Allow closed-lid use in automatic mode</b>.',
-    '接上电源，打开「设置与任务历史」，用管理员权限完成「合盖一次授权」，打开「自动守护时允许合盖」。');
+    '给 Mac 充电，打开「设置与任务历史」，用管理员权限完成「合盖一次授权」，打开「自动守护时允许合盖」。');
   const confirm = t(
     'Check that every local task appears and wait for <b>Safe to close the lid</b>. Lock with ⌃⌘Q, then close the lid. Leave your Mac on a hard, ventilated surface.',
     '核对每项本地任务，等到显示「可以合盖了」。按 ⌃⌘Q 锁屏后合盖，让 Mac 留在通风的硬质桌面上。');
@@ -55,9 +55,9 @@ export function guides(zh) {
         [t('When can macOS receive a sleep request?', '什么条件下会请求睡眠？'), t(
           'The policy test covers 36 combinations of lid state (open, closed or unknown), completion, restored settings and 0, 1 or 2 active tasks. Only confirmed completion, restored settings, zero active tasks and a closed lid pass together. The app also rechecks desktop signals. An unreadable enabled app can prevent an explicit sleep request.',
           '策略测试覆盖 36 种组合。盖板有开、合、未知三种状态，任务结束与设置恢复各有两种结果，活动任务数为 0、1 或 2。只有确认结束、已恢复设置、任务归零、盖板关闭同时成立才通过。应用还会复查桌面客户端信号，已启用的客户端无法读取时可能不会发出睡眠请求。')],
-        [t('One plugged-in MacBook took 69 seconds','一次接电实测用了 69 秒'),t(
+        [t('One plugged-in MacBook took 69 seconds','一次充电时的实测用了 69 秒'),t(
           'In one closed-lid run with Grok Bot, Gemini and Doubao, only Doubao was still active when the display turned off. macOS recorded sleep 69 seconds after LidBrew confirmed the last task ended. This observation does not establish a fixed delay or prove all three clients work through display-off on battery.',
-          '一次接电合盖测试涉及 Grok Bot、Gemini 和豆包，系统记录熄屏时只有豆包仍在运行。LidBrew 确认最后一项结束后 69 秒，系统记录进入睡眠。这个数字只描述这一次，不能据此推断三款客户端都能在电池供电、熄屏后可靠跟踪。')],
+          '一次充电时的合盖测试涉及 Grok Bot、Gemini 和豆包，系统记录熄屏时只有豆包仍在运行。LidBrew 确认最后一项结束后 69 秒，系统记录进入睡眠。这个数字只描述这一次，不能据此推断三款客户端都能在电池供电、熄屏后可靠跟踪。')],
         [t('Reproduce the policy test','复现策略测试'),t('From the linked source snapshot on a Mac with the Swift compiler, run these commands in the project folder.','在安装 Swift 编译器的 Mac 上，使用下方链接对应的源码版本，在项目根目录执行。')+
           '<pre><code>mkdir -p build\nswiftc Protection.swift Clients.swift Integration.swift Checks.swift -o build/sleep-checks\nbuild/sleep-checks</code></pre>'],
         [t('Verify a real run separately','如何单独验证真机睡眠'),list([
@@ -107,7 +107,7 @@ export function guides(zh) {
           '客户端升级、缓存延迟、取消任务或非文字回复都可能影响识别。无法读取已启用的应用时，LidBrew 可能不会请求睡眠。日志可能含对话正文，匹配在本机完成，LidBrew 不保存或上传正文。')+'<p>'+timer+'</p>'],
         [t('Power and temperature','供电与温度'),t(
           'Unlimited defaults to adapter power only. If battery use is enabled, protection stops at 20% charge. With tracking enabled, 30 minutes without detected progress can end Unlimited protection. The default sensor cutoff is 85 °C where available. Intel Macs use the system thermal state.',
-          '不限时默认仅接电运行。允许使用电池时，电量降至 20% 停止守护。不限时且开启跟踪时，连续 30 分钟未检测到进展会停止守护。可读取温度时默认上限为 85°C，Intel Mac 使用系统过热保护。')]
+          '不限时默认仅充电时运行。允许使用电池时，电量降至 20% 停止守护。不限时且开启跟踪时，连续 30 分钟未检测到进展会停止守护。可读取温度时默认上限为 85°C，Intel Mac 使用系统过热保护。')]
       ],
       refs:[source('Clients','L1'),source('Integration','L5'),source('Protection','L117-L147')]
     }

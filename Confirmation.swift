@@ -40,7 +40,7 @@ struct LidConfirmation: View {
             }
             VStack(spacing:13) {
                 row(requireAC ? "powerplug" : "battery.75",
-                    requireAC ? L("仅接电时运行", "Power adapter only") : L("拔电后继续运行", "Keep running on battery"),
+                    requireAC ? L("仅充电时运行", "Power adapter only") : L("拔电后继续运行", "Keep running on battery"),
                     requireAC ? L("断开电源时停止", "Stops when unplugged") : L("使用电池时，电量降至 20% 即停止", "Stops when battery charge reaches 20%"))
                 Divider().padding(.leading,34)
                 row("terminal",taskText, taskCount > 0

@@ -51,7 +51,7 @@
       <main><article class="reading">
       <section><h2>两个客户端、三项任务、一条时间线</h2><div>下面用 Swift 测试模拟会话事件，从第 0 秒开始计时。这个测试不会让真机进入睡眠。<table><tr><th scope="col">时间</th><th scope="col">活动任务</th><th scope="col">发生了什么</th></tr><tr><th scope="row">1 → 3 秒</th><td>1 → 2</td><td>Claude Code 和 Codex 先后开始。</td></tr><tr><th scope="row">4 秒</th><td>1</td><td>Claude Code 结束，Codex 还在运行。</td></tr><tr><th scope="row">5 秒</th><td>0</td><td>Codex 结束，开始等待 60 秒。</td></tr><tr><th scope="row">64 秒</th><td>1</td><td>已等 59 秒，新的 Claude Code 任务取消倒计时。</td></tr><tr><th scope="row">66 秒</th><td>0</td><td>新任务中止，从这里重新计时。</td></tr><tr><th scope="row">125 秒</th><td>0</td><td>只过了 59 秒，仍不满足条件。</td></tr><tr><th scope="row">126 秒</th><td>0</td><td>等满 60 秒，可以进入下一步检查。</td></tr></table></div></section>
 <section><h2>什么条件下会请求睡眠？</h2><div>策略测试覆盖 36 种组合。盖板有开、合、未知三种状态，任务结束与设置恢复各有两种结果，活动任务数为 0、1 或 2。只有确认结束、已恢复设置、任务归零、盖板关闭同时成立才通过。应用还会复查桌面客户端信号，已启用的客户端无法读取时可能不会发出睡眠请求。</div></section>
-<section><h2>一次接电实测用了 69 秒</h2><div>一次接电合盖测试涉及 Grok Bot、Gemini 和豆包，系统记录熄屏时只有豆包仍在运行。LidBrew 确认最后一项结束后 69 秒，系统记录进入睡眠。这个数字只描述这一次，不能据此推断三款客户端都能在电池供电、熄屏后可靠跟踪。</div></section>
+<section><h2>一次充电时的实测用了 69 秒</h2><div>一次充电时的合盖测试涉及 Grok Bot、Gemini 和豆包，系统记录熄屏时只有豆包仍在运行。LidBrew 确认最后一项结束后 69 秒，系统记录进入睡眠。这个数字只描述这一次，不能据此推断三款客户端都能在电池供电、熄屏后可靠跟踪。</div></section>
 <section><h2>复现策略测试</h2><div>在安装 Swift 编译器的 Mac 上，使用下方链接对应的源码版本，在项目根目录执行。<pre><code>mkdir -p build
 swiftc Protection.swift Clients.swift Integration.swift Checks.swift -o build/sleep-checks
 build/sleep-checks</code></pre></div></section>

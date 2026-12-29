@@ -22,15 +22,17 @@ It’s 1 a.m. Codex is refactoring your code and Claude Code is still running te
   <img src="website/overnight.webp" width="640" alt="Before LidBrew, you stay up watching a task run. With LidBrew, you sleep while your agent keeps working on a closed MacBook.">
 </p>
 
-When the last tracked task finishes or stops, LidBrew waits **60 seconds**.
+In the **source build**, **Stay online** is on by default. While plugged in, your Mac stays awake between tasks so you can connect from your phone. [How to use Stay online](#stay-online-source-build)
+
+With **Stay online** off, or in the 2.4.5 DMG, LidBrew waits **60 seconds** after the last tracked task finishes or stops.
 
 - **Lid closed** → LidBrew restores your sleep settings and asks macOS to sleep.
 - **Lid open** → It restores your sleep settings and leaves you to keep working.
 - **Another task starts during the countdown** → It cancels the countdown and keeps your Mac awake.
 
 <p align="center">
-  <img src="Assets/Previews/home.png" width="47%" alt="Light mode showing the time limit, lid, task tracking and power controls">
-  <img src="Assets/Previews/active.png" width="47%" alt="Dark mode showing two active AI tasks and time remaining">
+  <img src="Assets/Previews/home.png" width="47%" alt="Stay online in light mode, plugged in with no tasks">
+  <img src="Assets/Previews/active.png" width="47%" alt="Stay online in dark mode, tracking two AI tasks on battery">
 </p>
 
 [Codex](https://montaneh.github.io/lidbrew-site/guides/codex/) · [Claude Code](https://montaneh.github.io/lidbrew-site/guides/claude-code/) · [Compatibility](https://montaneh.github.io/lidbrew-site/compatibility/) · [Sleep test](https://montaneh.github.io/lidbrew-site/tests/sleep/) · [Release notes](RELEASES.md)
@@ -84,7 +86,7 @@ Initial detection looks back about 30 minutes. Client updates, delayed cache wri
 
 Three consecutive idle or exited samples end desktop tracking. If an enabled app is unreadable, LidBrew restores sleep settings without explicitly requesting sleep when protection ends. An unchanged activity state does not reset the 30-minute inactivity safeguard in Unlimited mode.
 
-**Manual start** — Choose **Manual** on the main screen to set a time limit. Choose **Automatic** to return to the default. Switching modes during a session takes effect when the session ends. Turn off **Track AI tasks** to start without an active task.
+**Manual start** — Choose **Manual** on the main screen to set a time limit. Choose **Automatic** to return to the default. Switching to Manual ends idle standby but lets a protected task finish. Turn off **Track AI tasks** to start without an active task.
 
 1. **Open LidBrew.** For your first session, plug in your Mac and leave Automatic on. Open-lid use needs no lid authorization.
 2. **To work with the lid closed**, enable **Keep awake with lid closed** and complete the administrator approval.
@@ -97,7 +99,8 @@ Stopping protection does not cancel your AI tasks, but sleep can pause local wor
 
 | Goal | Settings |
 | --- | --- |
-| Keep working until the agents finish | Choose **Unlimited** and enable tracking. |
+| Keep working until the agents finish | Turn off **Stay online** and keep task tracking on. |
+| Reach my Mac from my phone between tasks | Plug in and leave **Automatic → Stay online** on (source build). |
 | Stay awake for up to four hours | Choose **4 hr** with tracking on. The session ends early if tasks finish, or at the time limit even if they're still running. |
 | Let the display go dark while the lid stays open | Turn off **Keep awake with lid closed**. No lid authorization is needed. |
 | Run on battery | Turn off **Power adapter only**. LidBrew stops keeping your Mac awake at 20% charge. |
@@ -107,9 +110,24 @@ Stopping protection does not cancel your AI tasks, but sleep can pause local wor
 
 To use manual mode only, disable **Keep awake automatically when AI tasks start** under **Settings & History**. Leave LidBrew running so it can detect active sessions and new tasks.
 
-By default, automatic mode prevents idle sleep with the lid open. For closed-lid use, set up **One-time lid authorization** under **Permissions & connections**, then enable **Allow closed-lid use in automatic mode**.
+Automatic mode initially protects your Mac with the lid open. If protection is already running, click **Stop** before setting up lid access. For closed-lid use, set up **One-time lid authorization** under **Permissions & connections**, then enable **Allow closed-lid use in automatic mode**.
 
 Automatic mode uses the power preference for **Unlimited**. On launch, Unlimited defaults to adapter power only. Stopping manually prevents the same task from immediately restarting a session. Quitting LidBrew ends automatic monitoring.
+
+### Stay online (source build)
+
+Want to start a task from your phone later? Leave **Automatic → Stay online** on. It’s enabled by default. If you turn it off, LidBrew remembers your choice. While plugged in, your Mac stays awake even after the last task ends. You can lock it with ⌃⌘Q and turn off the display. Wait for **Safe to close the lid** before closing it.
+
+| Stay online | Power adapter only | When your Mac stays awake |
+| --- | --- | --- |
+| On | On (default) | Whenever plugged in, even at full charge. Unplugging ends protection. |
+| On | Off | Even between tasks, including on battery down to 20%. |
+| Off | On | Only for tasks while plugged in. |
+| Off | Off | Only for tasks, including on battery down to 20%. |
+
+**Power adapter only** resets to on each time you launch LidBrew. **Stop** or **Sleep Now** pauses standby. To resume, reconnect power or toggle **Stay online** off and on. Temperature, power and task safety checks still apply.
+
+Keep Codex running, connected to the internet and set up for remote access. LidBrew keeps an awake Mac available. It cannot wake a sleeping Mac remotely or restore a lost connection.
 
 ### Temperature, notifications and history
 

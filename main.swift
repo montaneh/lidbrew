@@ -57,6 +57,8 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
         return command.terminationStatus == 0
     }
     var readSleepDisabled = disabled
+    var readPower = Power.current
+    var readThermalState = { ProcessInfo.processInfo.thermalState }
     private(set) var lidConfirmed = false
     private(set) var sleepNeedsCheck = true
     private var manualSleepUntil: Date?
@@ -77,6 +79,7 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
     @objc func sleepNow() {
         guard !stopping, !quitting, panel?.model.scanning != true,
               process == nil || deadline != nil else { return }
+        pauseOnline()
         completionPending = false
         if process != nil {
             manualSleepUntil = Date().addingTimeInterval(15)
@@ -197,6 +200,44 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
     var automaticBusy = false
     var seen = Set<String>()
     var auto: Bool { UserDefaults.standard.object(forKey:"automatic") as? Bool ?? true }
+    var stayOnline: Bool { auto && (UserDefaults.standard.object(forKey:"stayOnline") as? Bool ?? true) }
+    private(set) var onlineActive = false
+    private(set) var onlinePaused = false
+    private var lastAC: Bool?
+    private(set) var changingPower = false
+    // Do not undo Stop, Sleep Now or a safety cutoff on the next poll.
+    private func pauseOnline() {
+        if stayOnline && (!unlimitedAC || readPower()?.ac != false) { onlinePaused = true }
+    }
+    func setStayOnline(_ value: Bool) {
+        UserDefaults.standard.set(value, forKey:"stayOnline")
+        onlinePaused = false
+        tick()
+    }
+    func setAutomaticPower(_ adapterOnly: Bool) {
+        guard auto, !stopping, !quitting, !removing, unlimitedAC != adapterOnly,
+              process == nil || automaticSession else { return }
+        if !adapterOnly, let problem = protection(requiresAC:false) {
+            powerError(problem)
+            return
+        }
+        // The watchdog's adapter-only flag is fixed at launch. Re-arm it on AC
+        // before unplugging rather than weakening its independent battery cutoff.
+        let rearm = automaticSession && process != nil && readPower()?.ac == true
+        if rearm && marker != nil && lidSensor() != false {
+            powerError(L("请先开盖，再更改供电设置。","Open the lid before changing power settings."))
+            return
+        }
+        unlimitedAC = adapterOnly
+        onlinePaused = false
+        if rearm {
+            changingPower = true
+            _ = try? run("/usr/bin/caffeinate", ["-i","-t","12","-w",String(getpid())])
+            releaseWake()
+        } else {
+            tick()
+        }
+    }
     var automaticSession = false
     var detected:Int?
     var threshold: Int { UserDefaults.standard.integer(forKey:"threshold") }
@@ -207,9 +248,10 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
     var requireAC: Bool { unlimited ? unlimitedAC : timedAC }
     var unlimited: Bool { duration == 0 }
     var openMarker: String?
-    var protection: String? {
+    func protection(requiresAC: Bool) -> String? {
         if threshold > 0, let t = temperature, t >= Double(threshold) { return L("温度达到设定上限", "Temperature limit reached") }
-        return risk(ProcessInfo.processInfo.thermalState, Power.current(), requireAC) }
+        return risk(readThermalState(), readPower(), requiresAC)
+    }
 
     var stopItem = NSMenuItem()
     var process: Process?
@@ -244,7 +286,7 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
         _ = NotificationCenter.default.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification,
                                               object: nil, queue: .main) { [weak self] _ in self?.tick() }
         UNUserNotificationCenter.current().delegate = self
-        UserDefaults.standard.register(defaults:["threshold":85,"automatic":true])
+        UserDefaults.standard.register(defaults:["threshold":85,"automatic":true,"stayOnline":true])
         monitor.roots = [Claude.home.appendingPathComponent(".codex/sessions"),Claude.events]
         monitor.desktop.onRecord = { Journal.shared.add($0) }
         monitor.onRecord = { Journal.shared.add($0) }
@@ -270,10 +312,10 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
         introduce()
     }
 
-    func start(hours: Int, lid: Bool, automatic:Bool = false) {
+    func start(hours: Int, lid: Bool, automatic:Bool = false, online:Bool = false) {
         guard process == nil, !removing, welcome == nil else { return }
         duration = hours * 3600
-        if let problem = protection { message = L("未启动 · ", "Not started · ") + problem; tick(); return }
+        if let problem = protection(requiresAC:requireAC) { message = L("未启动 · ", "Not started · ") + problem; tick(); return }
         let watch = (tracking || automatic) ? monitor : nil
         if let watch {
             do { _ = try watch.finished(at:Date()) }
@@ -281,7 +323,7 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
             watch.idleSince = nil
             watch.lastProgress = Date()
             seen = watch.identities
-            if watch.count == 0 { message = L("未检测到任务。想立即唤醒 Mac，请关闭「跟踪 AI 任务」。", "No tasks detected. Turn off Track AI tasks to start now."); tick(); return }
+            if !online && watch.count == 0 { message = L("未检测到任务。想立即唤醒 Mac，请关闭「跟踪 AI 任务」。", "No tasks detected. Turn off Track AI tasks to start now."); tick(); return }
         }
         let seconds = hours * 3600
         do {
@@ -294,7 +336,7 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
                 }
                 if automatic && !Authorization.installed { message = L("请先开启一次授权", "Set up one-time authorization first."); return }
                 guard automatic || confirmLid(hours:hours, requireAC:requireAC, taskCount:watch?.count ?? 0) else { return }
-                if let problem = protection { message = L("未启动 · ", "Not started · ") + problem; tick(); return }
+                if let problem = protection(requiresAC:requireAC) { message = L("未启动 · ", "Not started · ") + problem; tick(); return }
                 let token = UUID().uuidString
                 let path = "/private/tmp/LidBrew-" + token
                 try FileManager.default.createDirectory(atPath:path,withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])
@@ -315,6 +357,7 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
                 deadline = Date().addingTimeInterval(Double(seconds))
             }
             automaticSession = automatic
+            onlineActive = online
             tasks = watch
         } catch { cleanup(); message = L("启动失败 · ", "Couldn’t start · ") + error.localizedDescription }
         tick()
@@ -324,6 +367,8 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
         lidConfirmed = false
         if let path = marker ?? openMarker { _ = rmdir(path) }
         automaticSession = false
+        onlineActive = false
+        changingPower = false
         tasks = nil
         fallback = false
         reason = nil
@@ -335,6 +380,8 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
     }
 
     @objc func stop() {
+        changingPower = false
+        pauseOnline()
         manualSleepUntil = nil
         completionPending = false
         releaseWake()
@@ -349,6 +396,10 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
 
     func tick() {
         guard welcome == nil else { return }
+        let ac = readPower()?.ac
+        if !stayOnline || (ac == true && lastAC == false) { onlinePaused = false }
+        if let ac { lastAC = ac }
+        let online = stayOnline && !onlinePaused && (ac == true || (ac == false && !unlimitedAC))
         if process == nil && sleepNeedsCheck { sleepNeedsCheck = readSleepDisabled() != false }
         if !removing { monitor.desktop.poll() }
         temperature = sensors.readings().filter { key,_ in
@@ -363,31 +414,38 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
                 let fresh = !current.subtracting(seen).isEmpty
                 if !auto {
                     seen = []
-                } else if fresh && unlimitedAC && Power.current()?.ac != true {
-                    message = L("检测到 AI 任务 · 自动守护需要接电", "AI task detected · Plug in for automatic mode")
-                } else if fresh {
+                } else if fresh && unlimitedAC && ac != true {
+                    message = L("检测到 AI 任务 · 自动守护需要充电", "AI task detected · Plug in for automatic mode")
+                } else if fresh || online {
                     seen = current
                     automaticBusy = true
                     defer { automaticBusy = false }
-                    let lid = UserDefaults.standard.bool(forKey:"autoLid")
-                    start(hours:0,lid:lid,automatic:true)
+                    let lid = UserDefaults.standard.bool(forKey:"autoLid") && (!online || Authorization.installed)
+                    start(hours:0,lid:lid,automatic:true,online:online)
+                    if online && process == nil { pauseOnline() }
                     return
                 } else {
                     seen = current
-                    if current.isEmpty && message.contains(L("自动守护需要接电", "Plug in for automatic mode")) { message = L("待机 · 自动守护", "Idle · Automatic mode") }
+                    if current.isEmpty && message.contains(L("自动守护需要充电", "Plug in for automatic mode")) { message = L("待机 · 自动守护", "Idle · Automatic mode") }
                 }
             } catch { detected = nil; message = L("无法读取 AI 任务，请检查跟踪设置", "Cannot read AI tasks. Check tracking settings.") }
         }
         if let p = process, !p.isRunning {
+            if onlineActive && !stopping { pauseOnline() }
             let warning = marker != nil && readSleepDisabled() != false
             if marker != nil { sleepNeedsCheck = warning }
             message = warning ? L("请检查睡眠设置", "Check sleep settings") : (p.terminationStatus == 0 || stopping ? L("已结束 · 使用系统睡眠设置", "Stopped · Normal sleep settings") : L("未启动或已中断 · 请检查授权和电量", "Session interrupted. Check power and permissions."))
+            if !warning && !stopping && unlimited {
+                message = L("守护已中断，请检查供电和睡眠设置", "Protection interrupted. Check power and sleep settings.")
+            }
             if !warning, let reason { message = L("已结束 · ", "Stopped · ") + reason }
-            let completed = completionPending && !quitting && p.terminationStatus == 0 && !warning && deadline != nil
+            let completed = completionPending && !online && !quitting && p.terminationStatus == 0 && !warning && deadline != nil
             completionPending = false
             let requested = manualSleepUntil
+            let rearm = changingPower && !warning && !quitting
             manualSleepUntil = nil
             cleanup()
+            if rearm { seen = []; tick(); return }
             if let limit = requested, !quitting, !warning {
                 if Date() <= limit { submitManualSleep() }
                 else { powerError(L("恢复睡眠设置耗时过长，请重新选择立即睡眠。","Restoring sleep took too long. Choose Sleep Now again.")) }
@@ -415,15 +473,28 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
         if process != nil {
             if !stopping {
                 completionPending = false
-                reason = protection
+                let wasOnline = onlineActive
+                onlineActive = automaticSession && online
+                reason = protection(requiresAC:requireAC)
                 if reason == nil, let watch = tasks {
                     do {
                         let now = Date()
-                        if try watch.finished(at: now) {
+                        let finished = try watch.finished(at: now)
+                        if onlineActive {
+                            // Standby has no task completion deadline.
+                            watch.idleSince = nil
+                            // Don't defer an approved update indefinitely during open-lid standby.
+                            if updates.awaitingRestart, watch.count == 0, !watch.sessions.contains(where: \.pending),
+                               watch.desktop.canConfirmIdle, lidSensor() == false {
+                                reason = L("准备安装更新", "Preparing to update")
+                            }
+                        } else if wasOnline && watch.count == 0 {
+                            reason = L("随时在线已结束", "Stay online ended")
+                        } else if finished {
                             completionPending = true
                             reason = L("AI 任务已结束", "AI tasks ended")
                         }
-                        else if unlimited && watch.stalled(at: now) { reason = L("AI 任务已有 30 分钟无进展", "No AI progress for 30 minutes") }
+                        if unlimited && watch.stalled(at: now) { reason = L("AI 任务已有 30 分钟无进展", "No AI progress for 30 minutes") }
                     } catch {
                         tasks = nil
                         if unlimited { reason = L("无法继续跟踪 AI 任务", "AI task tracking unavailable") }
@@ -435,14 +506,20 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
                 }
                 if let tasks { seen = tasks.identities }
                 if reason != nil {
+                    if wasOnline || onlineActive { pauseOnline() }
                     releaseWake()
                     return
                 }
             }
             // A deadline records when protection started, not whether it still holds.
             lidConfirmed = !stopping && marker != nil && process?.isRunning == true && readSleepDisabled() == true
-            if stopping { message = L("正在结束，请完成或取消授权…", "Stopping · Approve or cancel the pending prompt") }
+            if changingPower { message = L("正在切换供电设置，请保持开盖…", "Changing power settings. Keep the lid open…") }
+            else if stopping { message = L("正在结束，请完成或取消授权…", "Stopping · Approve or cancel the pending prompt") }
             else if marker != nil && !lidConfirmed { message = L("等待授权或系统确认 · 请勿合盖", "Waiting for approval · Keep the lid open") }
+            else if onlineActive {
+                deadline = .distantFuture
+                message = ac == false ? L("随时在线 · 电量降至 20% 时停止","Stay online · Stops at 20%") : L("随时在线 · 充电时保持唤醒", "Stay online · Awake on power")
+            }
             else if unlimited {
                 deadline = .distantFuture
                 message = (marker == nil ? L("开盖模式", "Open lid") : L("合盖模式", "Closed-lid mode")) + (requireAC ? L(" · 不限时 · 拔电即停", " · Unlimited · Stops when unplugged") : L(" · 不限时 · 允许电池供电", " · Unlimited · Battery allowed"))
@@ -453,7 +530,7 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
                 message = (marker == nil ? L("开盖模式", "Open lid") : L("合盖模式", "Closed-lid mode")) + L(" · 剩余约 \(mins) 分钟", " · About \(mins) min left")
             }
         }
-        if !stopping, let watch = tasks {
+        if !stopping, let watch = tasks, !onlineActive || watch.count > 0 {
             message += watch.count > 0 ? L(" · 跟踪 \(watch.count) 个任务", " · Tasks: \(watch.count)") : L(" · 任务结束，等待 1 分钟", " · Tasks ended · Waiting 1 min")
         }
         if fallback { message += L(" · 跟踪中断，按时限结束", " · Tracking lost · Timer active") }

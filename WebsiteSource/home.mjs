@@ -31,7 +31,7 @@ flow:[[
 ['看到「可以合盖了」，再合盖','首次合盖使用时，在设置中完成一次授权并开启「自动守护时允许合盖」。核对任务列表，等提示出现后锁屏、合盖。'],
 ['留一分钟，等下一项任务','全部任务结束后，LidBrew 等待 60 秒。有新任务就取消倒计时。合盖时请求睡眠，开盖时只恢复原来的睡眠设置，继续用电脑也不受打扰。']
 ]],
-slept:['Mac asleep','Mac 已睡眠'],test:['One plugged-in MacBook test. Sleep began 69 seconds after LidBrew confirmed the last task ended. Only Doubao was still running when the display turned off.','一次接电合盖实测。LidBrew 确认最后一项任务结束后 69 秒，Mac 进入睡眠。系统记录熄屏时，仅豆包仍在运行。'],
+slept:['Mac asleep','Mac 已睡眠'],test:['One plugged-in MacBook test. Sleep began 69 seconds after LidBrew confirmed the last task ended. Only Doubao was still running when the display turned off.','一次充电时的合盖实测。LidBrew 确认最后一项任务结束后 69 秒，Mac 进入睡眠。系统记录熄屏时，仅豆包仍在运行。'],
 tools:['Stay awake on your terms.','什么时候醒，什么时候睡，由你决定。'],
 cards:[[
 ['Beyond AI tasks','Run a build, export a video or finish a download. Choose Manual, turn off tracking and set a timer for 1, 4, 8 or 12 hours. Unlimited is available too.'],
@@ -40,7 +40,7 @@ cards:[[
 ],[
 ['下载、渲染，也能守护','切换到手动守护，关闭任务跟踪，就能为编译、视频导出或大文件下载设置 1、4、8、12 小时的时限，也可以选择不限时。'],
 ['只关屏幕，任务照跑','在菜单栏选择「立即熄屏」，保留当前守护。临时要出门？选择「立即睡眠」会结束守护并请求睡眠，本地任务可能暂停。'],
-['照看电量与温度','默认仅接电运行。允许使用电池时，电量降至 20% 会停止守护。在可读取温度的 Mac 上，默认温度上限为 85°C。']
+['照看电量与温度','默认仅充电时运行。允许使用电池时，电量降至 20% 会停止守护。在可读取温度的 Mac 上，默认温度上限为 85°C。']
 ]],
 questions:[[
 ['Can I hide LidBrew from the Dock?', 'Close the last window and choose Keep Running in Background, or select Keep in Menu Bar Only from More. Protection continues. Click the coffee cup and choose Open LidBrew to bring it back. Select Remember my choice to skip the prompt. Change it under Startup & updates.'],
@@ -75,7 +75,7 @@ states:[[
 ['Tasks finished','Sleep in 60s','All three tasks finished','New work cancels sleep','00:26:11'],
 ['Lid closed','Mac asleep','Sleep settings restored','Demo complete · 60 seconds later','00:27:11']
 ],[
-['自动守护中','可以合盖了','已接电 · 不限时','全部任务结束后自动睡眠','00:24:16'],
+['自动守护中','可以合盖了','充电器供电 · 不限时','全部任务结束后自动睡眠','00:24:16'],
 ['已合盖','任务仍在继续','正在等待 Gemini','Mac 正保持唤醒','00:25:43'],
 ['任务已结束','60 秒后睡眠','3 个任务全部结束','检测到新任务将取消睡眠','00:26:11'],
 ['已合盖','Mac 已睡眠','已恢复系统睡眠设置','演示结束 · 60 秒后','00:27:11']

@@ -72,7 +72,7 @@ struct Preferences: View {
                     Section(L("自动守护", "Automatic mode")) {
                         Toggle(L("AI 任务开始时自动保持唤醒", "Keep awake automatically when AI tasks start"),isOn:$automatic)
                         Toggle(L("自动守护时允许合盖", "Allow closed-lid use in automatic mode"),isOn:$autoLid).disabled(!installed || !automatic)
-                        Text(!automatic ? L("运行期间自动检测 Codex 和已接入的 AI 任务。", "Detect Codex and connected AI tasks while LidBrew is running.") : !installed ? L("目前仅支持开盖。请先在下方完成合盖授权。", "Open lid only. Set up one-time authorization below first.") : L("使用不限时模式的供电设置。任务结束 1 分钟后恢复睡眠。", "Uses unlimited power settings. Sleep settings return one minute after tasks finish.")).font(.callout).foregroundStyle(.secondary)
+                        Text(!automatic ? L("运行期间自动检测 Codex 和已接入的 AI 任务。", "Detect Codex and connected AI tasks while LidBrew is running.") : !installed ? L("目前仅支持开盖。请先结束唤醒，再在下方完成合盖授权。", "Open lid only. Stop protection before setting up lid access below.") : L("充电时默认保持唤醒。如需任务结束后睡眠，请在主界面关闭「随时在线」。", "By default your Mac stays awake on power. Turn off Stay online in the main window to allow sleep after tasks finish.")).font(.callout).foregroundStyle(.secondary)
                     }
                     Section(L("温度与通知", "Temperature & notifications")) {
                         #if arch(arm64)

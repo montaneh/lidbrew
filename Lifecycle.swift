@@ -27,6 +27,10 @@ final class Updates: NSObject, SPUUpdaterDelegate {
     }
     func updater(_ updater: SPUUpdater, shouldPostponeRelaunchForUpdate item: SUAppcastItem,
                  untilInvokingBlock installHandler: @escaping () -> Void) -> Bool {
+        postponeIfProtected(installHandler)
+    }
+    var awaitingRestart: Bool { resume != nil }
+    func postponeIfProtected(_ installHandler: @escaping () -> Void) -> Bool {
         guard keeper?.process != nil else { return false }
         resume = installHandler
         return true
@@ -178,6 +182,7 @@ struct LoginOption: View {
 struct Welcome: View {
     let keeper:Keeper
     @AppStorage("automatic") var automatic = true
+    @AppStorage("stayOnline") var stayOnline = true
     @AppStorage("interfaceLanguage") var language = "system"
     @State var plugged = true
     @State var lid = false
@@ -192,11 +197,16 @@ struct Welcome: View {
             }.buttonStyle(.plain).foregroundStyle(.secondary)
             Brew.mark(88)
             Text(L("欢迎使用 LidBrew","Welcome to LidBrew")).font(.system(size:26,weight:.bold,design:.rounded))
-            Text(L("检测到任务时保持唤醒，全部结束一分钟后恢复睡眠设置。","Stay awake for tracked tasks. Restore sleep settings one minute after the last one ends."))
+            Text(automatic && stayOnline
+                ? (plugged
+                    ? L("充电时即使没有任务也保持唤醒。可以锁屏或熄屏，拔电后停止守护。","Stay awake on power even when idle. You can lock your Mac or turn off the display. Unplugging ends protection.")
+                    : L("即使没有任务也保持唤醒。使用电池时，电量降至 20% 或过热就停止。","Stay awake even when idle on battery. Protection stops at 20% or if your Mac gets too hot."))
+                : L("跟踪任务时保持唤醒，全部结束一分钟后恢复睡眠设置。","Stay awake during tracked tasks. Restore sleep settings one minute after the last one ends."))
                 .multilineTextAlignment(.center).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             VStack(alignment:.leading,spacing:13) {
                 Toggle(L("自动守护 AI 任务","Automatically track AI tasks"),isOn:$automatic)
-                Toggle(L("仅接电运行（本次启动）","Power adapter only this launch"),isOn:$plugged)
+                Toggle(L("随时在线","Stay online"),isOn:$stayOnline).disabled(!automatic)
+                Toggle(L("仅充电时运行（本次启动）","Power adapter only this launch"),isOn:$plugged)
                 Toggle(L("下一步设置自动合盖","Set up closed-lid access next"),isOn:$lid).disabled(!automatic)
                 LoginOption()
             }.toggleStyle(BrewSwitch()).padding(18).frame(maxWidth:.infinity).soft()

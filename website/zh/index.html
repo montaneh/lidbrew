@@ -60,7 +60,7 @@
 <div id="preview" role="group" aria-label="交互演示，任务为示例">
 <div class="mock">
 <div class="bar"><div class="lights"><i></i><i></i><i></i></div><strong>LidBrew</strong><span class="heat">46° <svg><use href="#cup"/></svg></span></div>
-<div class="status"><div><div class="dotline"><i></i><span id="mode">自动守护中</span></div><h3 id="state" aria-live="polite">可以合盖了</h3><div id="detail">已接电 · 不限时</div></div>
+<div class="status"><div><div class="dotline"><i></i><span id="mode">自动守护中</span></div><h3 id="state" aria-live="polite">可以合盖了</h3><div id="detail">充电器供电 · 不限时</div></div>
 <div class="ring"><img src="../mark.png" alt=""></div></div>
 <div class="tasks"><div class="cap"><span id="taskCount">运行中 · 3</span><span id="elapsed">00:24:16</span></div>
 <div class="row"><b class="codex">›_</b>Codex<span>生成中</span></div>
@@ -71,7 +71,7 @@
 <div class="demoControls"><button class="back" aria-label="上一步">‹</button><div id="steps"><button aria-pressed="true" aria-label="可以合盖了" title="可以合盖了"></button><button aria-pressed="false" aria-label="任务仍在继续" title="任务仍在继续"></button><button aria-pressed="false" aria-label="60 秒后睡眠" title="60 秒后睡眠"></button><button aria-pressed="false" aria-label="Mac 已睡眠" title="Mac 已睡眠"></button></div><button class="forward" aria-label="下一步">›</button></div>
 </div>
 </div></div>
-<script id="states" type="application/json">[["自动守护中","可以合盖了","已接电 · 不限时","全部任务结束后自动睡眠","00:24:16"],["已合盖","任务仍在继续","正在等待 Gemini","Mac 正保持唤醒","00:25:43"],["任务已结束","60 秒后睡眠","3 个任务全部结束","检测到新任务将取消睡眠","00:26:11"],["已合盖","Mac 已睡眠","已恢复系统睡眠设置","演示结束 · 60 秒后","00:27:11"]]</script>
+<script id="states" type="application/json">[["自动守护中","可以合盖了","充电器供电 · 不限时","全部任务结束后自动睡眠","00:24:16"],["已合盖","任务仍在继续","正在等待 Gemini","Mac 正保持唤醒","00:25:43"],["任务已结束","60 秒后睡眠","3 个任务全部结束","检测到新任务将取消睡眠","00:26:11"],["已合盖","Mac 已睡眠","已恢复系统睡眠设置","演示结束 · 60 秒后","00:27:11"]]</script>
 <div class="wrap clients"><a href="guides/codex/"><b>Codex</b><span>直接识别 ↗</span></a><a href="compatibility/"><b>Claude Code · Antigravity</b><span>连接后重启 ↗</span></a><a href="compatibility/"><b>Gemini · 豆包 · Grok Bot</b><span>实验性支持 ↗</span></a></div>
 <section class="wrap block scenes" id="before-after" aria-labelledby="scene-title">
 <div class="kicker">使用前后</div>
@@ -113,11 +113,11 @@
 <div><h3>看到「可以合盖了」，再合盖</h3><p>首次合盖使用时，在设置中完成一次授权并开启「自动守护时允许合盖」。核对任务列表，等提示出现后锁屏、合盖。</p></div>
 <div><h3>留一分钟，等下一项任务</h3><p>全部任务结束后，LidBrew 等待 60 秒。有新任务就取消倒计时。合盖时请求睡眠，开盖时只恢复原来的睡眠设置，继续用电脑也不受打扰。</p></div></div>
 <div class="night"><div class="stars">✦　·　✧</div><span class="nighttime">18:31</span><strong>Mac 已睡眠</strong><div class="chart"><i style="width:48%">Grok Bot</i><i style="width:54%">Gemini</i><i style="width:73%">豆包</i><div class="dashed">+ 69 s</div><svg><use href="#moon"/></svg></div>
-<small>一次接电合盖实测。LidBrew 确认最后一项任务结束后 69 秒，Mac 进入睡眠。系统记录熄屏时，仅豆包仍在运行。</small><a class="testLink" href="tests/sleep/">查看睡眠测试 →</a></div></div>
+<small>一次充电时的合盖实测。LidBrew 确认最后一项任务结束后 69 秒，Mac 进入睡眠。系统记录熄屏时，仅豆包仍在运行。</small><a class="testLink" href="tests/sleep/">查看睡眠测试 →</a></div></div>
 </section>
 <section id="features" class="wrap block"><div class="kicker">功能</div><h2>什么时候醒，什么时候睡，由你决定。</h2><div class="grid" id="cards"><div><svg aria-hidden="true"><use href="#cup"/></svg><h3>下载、渲染，也能守护</h3><p>切换到手动守护，关闭任务跟踪，就能为编译、视频导出或大文件下载设置 1、4、8、12 小时的时限，也可以选择不限时。</p></div>
 <div><svg aria-hidden="true"><use href="#moon"/></svg><h3>只关屏幕，任务照跑</h3><p>在菜单栏选择「立即熄屏」，保留当前守护。临时要出门？选择「立即睡眠」会结束守护并请求睡眠，本地任务可能暂停。</p></div>
-<div><svg aria-hidden="true"><use href="#shield"/></svg><h3>照看电量与温度</h3><p>默认仅接电运行。允许使用电池时，电量降至 20% 会停止守护。在可读取温度的 Mac 上，默认温度上限为 85°C。</p></div></div></section>
+<div><svg aria-hidden="true"><use href="#shield"/></svg><h3>照看电量与温度</h3><p>默认仅充电时运行。允许使用电池时，电量降至 20% 会停止守护。在可读取温度的 Mac 上，默认温度上限为 85°C。</p></div></div></section>
 <section id="guides" class="wrap block"><div class="kicker">指南</div><h2>从你用的 AI 开始。</h2><div class="tiles"><a class="tile" href="./guides/codex/"><strong>Codex<span aria-hidden="true">↗</span></strong><span>直接识别本地会话，合盖前先核对任务。</span></a>
 <a class="tile" href="./tests/sleep/"><strong>睡眠测试<span aria-hidden="true">↗</span></strong><span>拆解 60 秒倒计时，看看第 59 秒来了新任务会怎样。</span></a>
 <a class="tile" href="./guides/claude-code/"><strong>Claude Code<span aria-hidden="true">↗</span></strong><span>连接本地事件，重启客户端，验证第一项任务。</span></a>
