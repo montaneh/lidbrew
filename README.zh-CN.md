@@ -14,11 +14,17 @@
   <a href="https://montaneh.github.io/lidbrew-site/zh/">官网</a> · <a href="https://montaneh.github.io/lidbrew-site/LidBrew-2.4.4-universal.dmg">下载 DMG · 2.4.4</a> · <a href="#从源码构建">从源码构建</a> · <a href="#第一次使用">第一次使用</a> · <a href="#常见问题">常见问题</a>
 </p>
 
-**LidBrew 是一款为 AI 任务设计的 macOS 菜单栏工具。** 它让 MacBook 在合盖后继续运行，并根据你正在进行的 AI 任务决定何时结束唤醒。
+**AI 没下班，我也不敢睡。**
 
-比如，睡前你让 Codex 重构一段代码，让 Claude Code 跑一组测试。你不知道它们需要 20 分钟还是 3 小时。选「不限时」，开启任务跟踪，LidBrew 就会等到最后一个已识别的任务结束。
+凌晨一点，Codex 还在改代码，Claude Code 还在跑测试。你伸手想合盖，又犹豫了。Mac 一睡，任务会不会又断了？
 
-**再等 60 秒**，如果没有新任务，LidBrew 会根据盖板状态做决定。
+**今晚，你先睡。** LidBrew 是一款 macOS 菜单栏工具，让 MacBook 合盖后也能继续运行 AI 任务。确认两项任务都在跟踪，看到「可以合盖了」，就能锁屏、合盖，安心去睡。
+
+<p align="center">
+  <img src="website/overnight.webp" width="640" alt="使用前，熬夜守着任务进度。使用后，MacBook 合盖放在桌上，AI 继续工作，你安心入睡。">
+</p>
+
+最后一项跟踪任务完成或停止后，LidBrew 会等待 **60 秒**。
 
 - **仍然合盖** → 恢复系统睡眠设置，主动请求 Mac 进入睡眠。
 - **已经开盖** → 只恢复系统睡眠设置，你可以继续工作。

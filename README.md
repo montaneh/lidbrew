@@ -12,9 +12,15 @@
   <a href="https://montaneh.github.io/lidbrew-site/">Website</a> · <a href="https://montaneh.github.io/lidbrew-site/LidBrew-2.4.4-universal.dmg">Download DMG · 2.4.4</a> · <a href="#build-from-source">Build from source</a> · <a href="#first-run">First run</a> · <a href="#faq">FAQ</a>
 </p>
 
-**LidBrew is a macOS menu bar app that keeps your MacBook awake while your AI agents work, even with the lid closed.**
+**My agents are still up. So am I.**
 
-Say you ask Codex to refactor some code and Claude Code to run a test suite before bed. Will they need 20 minutes or three hours? Choose **Unlimited** and turn on **Track AI tasks**. LidBrew watches both sessions so you don't have to guess.
+It’s 1 a.m. Codex is refactoring your code and Claude Code is still running tests. You reach for the lid, then hesitate. What if your Mac goes to sleep and drops the connection again?
+
+**You can call it a night.** LidBrew is a macOS menu bar app that keeps your MacBook awake while your AI agents work, even with the lid closed. Check that both tasks are listed. When you see **“Safe to close the lid”**, lock your Mac, close the lid and get some sleep.
+
+<p align="center">
+  <img src="website/overnight.webp" width="640" alt="Before LidBrew, you stay up watching a task run. With LidBrew, you sleep while your agent keeps working on a closed MacBook.">
+</p>
 
 When the last tracked task finishes or stops, LidBrew waits **60 seconds**.
 
