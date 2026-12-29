@@ -27,6 +27,8 @@ When the last tracked task finishes or stops, LidBrew waits **60 seconds**.
   <img src="Assets/Previews/active.png" width="47%" alt="Dark mode showing two active AI tasks and time remaining">
 </p>
 
+[Codex](https://montaneh.github.io/lidbrew-site/guides/codex/) · [Claude Code](https://montaneh.github.io/lidbrew-site/guides/claude-code/) · [Compatibility](https://montaneh.github.io/lidbrew-site/compatibility/) · [Sleep test](https://montaneh.github.io/lidbrew-site/tests/sleep/) · [Release notes](RELEASES.md)
+
 > [!IMPORTANT]
 > Keep your MacBook on a hard, well-ventilated surface. **Before packing it in a bag, click Stop and confirm that normal sleep settings have been restored.** LidBrew cannot detect a bag.
 

@@ -1,0 +1,79 @@
+<main>
+<div class="scene" id="top">
+{{header}}
+<div class="wrap hero">
+<article>
+<div class="eyebrow"><svg><use href="#cup"/></svg><span data-t="eyebrow"></span></div>
+<h1>{{headline}}</h1>
+<p class="sub" data-t="sub"></p>
+<div class="buttons"><a class="dark get" href="#install"><svg class="apple"><use href="#apple"/></svg><span data-t="get"></span></a>
+<button id="play"><span class="playicon">▶</span><span data-t="play"></span></button></div>
+<small data-t="platform"></small><a class="source" href="{{repo}}" data-t="source"></a>
+</article>
+<div id="preview" role="group" aria-label="{{demoLabel}}">
+<div class="mock">
+<div class="bar"><div class="lights"><i></i><i></i><i></i></div><strong>LidBrew</strong><span class="heat">46° <svg><use href="#cup"/></svg></span></div>
+<div class="status"><div><div class="dotline"><i></i><span id="mode">{{mode}}</span></div><h3 id="state" aria-live="polite">{{state}}</h3><div id="detail">{{detail}}</div></div>
+<div class="ring"><img src="{{assets}}mark.png" alt=""></div></div>
+<div class="tasks"><div class="cap"><span id="taskCount">{{taskCount}}</span><span id="elapsed">{{elapsed}}</span></div>
+<div class="row"><b class="codex">›_</b>Codex<span>{{running}}</span></div>
+<div class="row"><b class="claude">✳</b>Claude Code<span>{{running}}</span></div>
+<div class="row"><b class="gemini"></b>Gemini<span>{{running}}</span></div></div>
+<div class="footstatus"><svg><use href="#moon"/></svg><span id="policy">{{policy}}</span></div>
+</div>
+<div class="demoControls"><button class="back" aria-label="{{prev}}">‹</button><div id="steps">{{steps}}</div><button class="forward" aria-label="{{next}}">›</button></div>
+</div>
+</div></div>
+<script id="states" type="application/json">{{states}}</script>
+{{clients}}
+<section class="wrap block scenes" id="before-after" aria-labelledby="scene-title">
+<div class="kicker" data-t="contrast"></div>
+<h2 id="scene-title" data-t="sceneTitle"></h2>
+<div class="duo" id="overnight">
+<figure>
+<div class="comic" aria-hidden="true"></div>
+<figcaption><span data-t="before"></span><h3 data-t="lateNight"></h3><p data-t="lateNightLine"></p></figcaption>
+</figure>
+<figure>
+<div class="comic" aria-hidden="true"></div>
+<figcaption><span data-t="after"></span><h3 data-t="bedtime"></h3><p data-t="bedtimeLine"></p></figcaption>
+</figure>
+</div>
+<div class="duo">
+<figure>
+<div class="comic" aria-hidden="true"></div>
+<figcaption><span data-t="before"></span><h3 data-t="wedge"></h3><p data-t="wedgeLine"></p></figcaption>
+</figure>
+<figure>
+<div class="comic" aria-hidden="true"></div>
+<figcaption><span data-t="after"></span><h3 data-t="snap"></h3><p class="lid-note"><span data-t="snapLine"></span> <small data-t="vent"></small></p></figcaption>
+</figure>
+</div>
+<div class="duo privacy">
+<figure>
+<div class="comic" aria-hidden="true"></div>
+<figcaption><span data-t="before"></span><h3 data-t="peek"></h3><p data-t="peekLine"></p></figcaption>
+</figure>
+<figure>
+<div class="comic" aria-hidden="true"></div>
+<figcaption><span data-t="after"></span><h3 data-t="darkScreen"></h3><p class="lid-note"><span data-t="darkLine"></span> <small data-t="lockHint"></small></p></figcaption>
+</figure>
+</div>
+</section>
+<section id="how" class="wrap block">
+<div class="kicker" data-t="how"></div><h2 data-t="hook"></h2>
+<div class="story"><div id="flow">{{flow}}</div>
+<div class="night"><div class="stars">✦　·　✧</div><span class="nighttime">18:31</span><strong data-t="slept"></strong><div class="chart"><i style="width:48%">Grok Bot</i><i style="width:54%">Gemini</i><i style="width:73%" data-t="doubao"></i><div class="dashed">+ 69 s</div><svg><use href="#moon"/></svg></div>
+<small data-t="test"></small><a class="testLink" href="tests/sleep/" data-t="seeTest"></a></div></div>
+</section>
+<section id="features" class="wrap block"><div class="kicker" data-t="features"></div><h2 data-t="tools"></h2><div class="grid" id="cards">{{cards}}</div></section>
+{{guideLinks}}
+<section id="faq" class="wrap block"><h2 data-t="faq"></h2><div id="questions">{{questions}}</div></section>
+<section class="end" id="install">
+<h2 data-t="final"></h2>
+<p data-t="install"></p>
+<p data-t="sign"></p>
+<a class="dark get" href="{{assets}}{{dmgFile}}" download><svg class="apple"><use href="#apple"/></svg><span data-t="dmg"></span></a>
+<div class="refs"><a href="{{assets}}SHA256.txt">SHA-256</a><a href="{{buildURL}}" data-t="build"></a><a href="{{repo}}/blob/main/ASSETS.md" data-t="rights"></a></div>
+</section>
+</main>

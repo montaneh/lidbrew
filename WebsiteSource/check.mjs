@@ -1,0 +1,46 @@
+// Run after "node WebsiteSource/build.mjs --check". No DMG or network needed.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const read = file => readFileSync(new URL('../website/'+file,import.meta.url),'utf8');
+const site = 'https://montaneh.github.io/lidbrew-site/';
+const pages = new Map();
+for(const [,url] of read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)){
+  assert.ok(url.startsWith(site) && !/[?#]/.test(url) && url.endsWith('/'),url);
+  assert.ok(!pages.has(url),'Duplicate URL: '+url);
+  pages.set(url,read(url.slice(site.length)+'index.html'));
+}
+assert.equal(pages.size,10);
+const dmgs = new Set();
+for(const [url,html] of pages){
+  const zh = url.startsWith(site+'zh/');
+  const route = url.slice((site+(zh?'zh/':'')).length);
+  const alt = site+(zh?'':'zh/')+route;
+  assert.ok(pages.has(alt),alt);
+  assert.ok(html.includes('<html lang="'+(zh?'zh-CN':'en')+'">'));
+  assert.ok(html.includes('<link rel="canonical" href="'+url+'">'),url);
+  for (const [code,dir] of [['en',''],['zh-Hans','zh/'],['x-default','']])
+    assert.ok(html.includes('hreflang="'+code+'" href="'+site+dir+route+'"'));
+  assert.ok(html.includes('property="og:url" content="'+url+'"'));
+  assert.ok(html.includes('property="og:image" content="'+site+'share-'+(zh?'zh':'en')+'.png"'));
+  assert.equal((html.match(/<h1>.+?<\/h1>/g)||[]).length,1);
+  assert.equal((html.match(/<details /g)||[]).length,route?0:10);
+  assert.ok(html.includes('href="https://github.com/montaneh/lidbrew"'));
+  const graph = JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])['@graph'];
+  const app = graph.find(x=>x['@type']==='SoftwareApplication');
+  assert.equal(app['@id'],site+'#app');
+  assert.equal(app.downloadUrl,site+'LidBrew-'+app.softwareVersion+'-universal.dmg');
+  dmgs.add(app.downloadUrl);
+  for(const [,href] of html.matchAll(/<a [^>]*href="([^"]*)"/g)){
+    const linked = new URL(href,url);
+    if(linked.host==='github.com')continue;
+    if(linked.href===app.downloadUrl || linked.href===site+'SHA256.txt')continue;
+    const id=linked.hash.slice(1);
+    linked.hash='';
+    assert.ok(pages.has(linked.href),url+' → '+href);
+    if(id)assert.ok(pages.get(linked.href).includes('id="'+id+'"'),url+' → '+href);
+  }
+  assert.equal(new URL(html.match(/id="lang"[^>]*href="([^"]+)"/)[1],url).href,alt);
+  assert.equal(new URL(html.match(/<a [^>]*href="([^"]+)" download/)[1],url).href,app.downloadUrl);
+}
+assert.equal(dmgs.size,1);
+console.log('Checked '+pages.size+' static pages, language pairs, metadata, fragments and installer links.');

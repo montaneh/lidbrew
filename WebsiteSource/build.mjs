@@ -1,0 +1,162 @@
+// Generate both languages from the same inputs. No network or third-party packages.
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { home } from './home.mjs';
+import { guides } from './guides.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const read = path => readFileSync(join(here, path), 'utf8');
+const base = 'https://montaneh.github.io/lidbrew-site/';
+const repo = 'https://github.com/montaneh/lidbrew';
+const version = read('../build.sh').match(/CFBundleShortVersionString<\/key><string>([\d.]+)</)[1];
+const dmgFile = 'LidBrew-'+version+'-universal.dmg';
+const files = ['site.css','site.js','mark.png','dawn.webp','dawn-small.webp','before-after.webp','overnight.webp','share-en.png','share-zh.png'];
+const urls = [];
+const escape = s => s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const json = obj => JSON.stringify(obj).replaceAll('<','\\u003c');
+const check = process.argv.includes('--check') || process.argv.includes('--manifest');
+function emit(name,html){
+  const path = join(here,'../website',name);
+  if (html.includes('{{') || html.includes('undefined') || /data-t=/.test(html)) throw Error('Incomplete page '+name);
+  if (check) {
+    if (readFileSync(path,'utf8') !== html) throw Error('Regenerate '+name+' with node WebsiteSource/build.mjs');
+  } else {
+    mkdirSync(dirname(path),{recursive:true});
+    writeFileSync(path,html);
+  }
+  files.push(name);
+}
+function tpl(name,vars){
+  const get = k => {
+    if (typeof vars[k] !== 'string') throw Error('Missing template field '+k);
+    return vars[k];
+  };
+  return read(name+'.html')
+    .replace(/ data-t="(\w+)">/g, (_,key) => '>'+escape(get(key)))
+    .replace(/{{(\w+)}}/g, (_,key) => get(key));
+}
+const icon = key => '<svg aria-hidden="true"><use href="#'+key+'"/></svg>';
+function render(zh, guide, articles){
+  const t = (en,cn) => zh ? cn : en;
+  const lang = t('en','zh-CN');
+  const route = guide?.path ?? '';
+  const dir = t('','zh/')+route;
+  const root = '../'.repeat(route.split('/').length-1) || './';
+  const assets = '../'.repeat(dir.split('/').length-1) || './';
+  const other = assets + t('zh/','') + route;
+  const enURL = base+route, cnURL = base+'zh/'+route, url = base+dir;
+  const share = base+t('share-en.png','share-zh.png');
+  const title = guide ? guide.title+' · LidBrew' : t(
+    'LidBrew for Mac — Run Codex & Claude Code With the Lid Closed',
+    'LidBrew｜MacBook 合盖运行 Codex 和 Claude Code，任务结束后自动睡眠');
+  const appDescription = t(
+    'Keep your MacBook awake while tracked AI tasks run. Once they finish, LidBrew requests sleep if the lid is closed. Download the DMG or build from source.',
+    'LidBrew 是开源 macOS 菜单栏工具。合盖运行需授权。最后一项跟踪任务结束 60 秒后，仍合盖则请求睡眠，开盖只恢复原有设置。支持 Apple 芯片和 Intel。');
+  const description = guide?.intro ?? appDescription;
+  const data = {'@context':'https://schema.org','@graph':[
+    {'@type':'WebPage','@id':url+'#page',url,name:title,description,inLanguage:lang,about:{'@id':base+'#app'}},
+    {'@type':'SoftwareApplication','@id':base+'#app',name:'LidBrew',url:base,description:appDescription,
+     operatingSystem:'macOS 14+',applicationCategory:'UtilitiesApplication',softwareVersion:version,
+     downloadUrl:base+dmgFile,image:base+'mark.png',subjectOf:{'@id':repo+'#source'}},
+    {'@type':'SoftwareSourceCode','@id':repo+'#source',name:'LidBrew',codeRepository:repo,programmingLanguage:'Swift'}
+  ]};
+  const vars = {
+    ...Object.fromEntries(Object.entries(home(version)).map(([k,v]) => [k,v[+zh]])),
+    repo,root,assets,dmgFile,other,otherLang:t('zh-CN','en'),switch:t('中文','EN'),close:t('Close','关闭'),
+    guides:t('Guides','指南'),build:t('Build from source','从源码构建'),rights:t('Code & artwork rights','代码与素材授权'),
+    buildURL:repo+t('#build-from-source','/blob/main/README.zh-CN.md#从源码构建'),
+    seeTest:t('Read the sleep test →','查看睡眠测试 →'),
+    demoLabel:t('Interactive demo with sample tasks','交互演示，任务为示例'),prev:t('Previous step','上一步'),next:t('Next step','下一步'),
+    running:t('Running','生成中'),taskCount:t('Active tasks · 3','运行中 · 3')
+  };
+  vars.header = tpl('header',vars);
+  const links = articles.filter(x=>x!==guide).map(a =>
+    '<a class="tile" href="'+root+a.path+'"><strong>'+a.label+'<span aria-hidden="true">↗</span></strong><span>'+a.teaser+'</span></a>').join('\n');
+  const guideLinks = '<section id="guides" class="wrap block"><div class="kicker">'+vars.guides+'</div><h2>'+
+    (guide ? t('Read next','继续阅读') : t('Start with your agent.','从你用的 AI 开始。'))+'</h2><div class="tiles">'+links+'</div></section>';
+  let body;
+  if (guide) {
+    const sections = guide.sections.map(([h,p])=>'<section><h2>'+h+'</h2>'+(p.startsWith('<ol>')?p:'<div>'+p+'</div>')+'</section>').join('\n');
+    body = `<div class="guideTop" id="top">${vars.header}
+      <div class="reading"><a class="kicker" href="${root}#guides">← ${vars.guides} / ${guide.label}</a>
+      <h1>${guide.title}</h1><p>${guide.intro}</p>
+      <small>${t('Source reviewed Dec 29, 2026','源码核对于 2026 年 12 月 29 日')} · LidBrew 2.4.4</small></div></div>
+      <main><article class="reading">
+      ${sections}
+      <aside>${t('Before packing your MacBook, stop protection and confirm it has gone to sleep. LidBrew cannot detect a bag.','装包前请结束守护并确认 Mac 已睡眠。LidBrew 无法检测电脑是否已装包。')}</aside>
+      <div class="refs">${t('Source','查看源码')} · ${guide.refs.join(' ')}</div>
+      <div class="start"><a class="dark get" href="${root}#install">${vars.get}</a><a href="${vars.buildURL}">${vars.build} ↗</a></div>
+      <small>${vars.platform}</small></article>${guideLinks}</main>`;
+  } else {
+    const [mode,state,detail,policy,elapsed] = vars.states[0];
+    const panels = (items,icons) => items.map(([h,p],i)=>'<div>'+(icons?icon(icons[i]):'')+'<h3>'+h+'</h3><p>'+p+'</p></div>').join('\n');
+    const tags = ['menu-bar','updates','remove','clients','display','history','privacy','limits','safety','permissions'];
+    const clients = [
+      ['Codex',t('Direct','直接识别'),'guides/codex/'],
+      ['Claude Code · Antigravity',t('Connect & restart','连接后重启'),'compatibility/'],
+      [t('Gemini · Doubao · Grok Bot','Gemini · 豆包 · Grok Bot'),t('Experimental','实验性支持'),'compatibility/']
+    ];
+    body = tpl('home',{...vars,mode,state,detail,policy,elapsed,guideLinks,
+      clients:'<div class="wrap clients">'+clients.map(([name,status,path])=>'<a href="'+path+'"><b>'+name+'</b><span>'+status+' ↗</span></a>').join('')+'</div>',
+      steps:vars.states.map((v,i)=>'<button aria-pressed="'+(i===0)+'" aria-label="'+escape(v[1])+'" title="'+escape(v[1])+'"></button>').join(''),
+      states:json(vars.states),flow:panels(vars.flow),cards:panels(vars.cards,['cup','moon','shield']),
+      questions:vars.questions.map(([q,a],i)=>'<details id="'+tags[i]+'"><summary>'+escape(q)+'</summary><p>'+escape(a)+'</p></details>').join('\n')
+    });
+  }
+  const previewAlt = t('LidBrew for Mac. Tracked AI tasks run with the lid closed.','LidBrew 让 Mac 合盖后继续运行已跟踪的 AI 任务。');
+  const html = `<!doctype html>
+<html lang="${lang}"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escape(title)}</title>
+<meta name="description" content="${escape(description)}">
+<link rel="canonical" href="${url}">
+<link rel="alternate" hreflang="en" href="${enURL}">
+<link rel="alternate" hreflang="zh-Hans" href="${cnURL}">
+<link rel="alternate" hreflang="x-default" href="${enURL}">
+<meta property="og:site_name" content="LidBrew"><meta property="og:type" content="${guide?'article':'website'}">
+<meta property="og:locale" content="${t('en_US','zh_CN')}"><meta property="og:url" content="${url}">
+<meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}">
+<meta property="og:image" content="${share}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${previewAlt}">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${share}">
+<meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}">
+<script type="application/ld+json">${json(data)}</script>
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const lang = params.get('lang')?.toLowerCase().split('-')[0];
+  if (lang !== 'zh' && lang !== 'en') return;
+  params.delete('lang');
+  const url = new URL(lang === 'zh' ? '${assets}zh/${route}' : '${assets}${route}', location.href);
+  url.search = params;
+  url.hash = location.hash;
+  location.replace(url.href);
+})();
+</script>
+<link rel="icon" href="${assets}mark.png">
+${guide?'':`<link rel="preload" href="${assets}dawn-small.webp" as="image" media="(max-width:830px)">
+<link rel="preload" href="${assets}dawn.webp" as="image" media="(min-width:831px)">`}
+<link rel="stylesheet" href="${assets}site.css?v=10">
+<noscript><style>#play,.demoControls{display:none}</style></noscript>
+<script defer src="${assets}site.js?v=10"></script></head>
+<body>${read('icons.svg')}${body}
+<footer class="wrap"><a class="brand" href="${root}"><img src="${assets}mark.png" alt="">LidBrew</a>
+<div class="refs"><a href="${repo}">GitHub</a><a href="${repo}/issues">${t('Feedback','问题反馈')}</a>
+<a href="${repo}/blob/main/RELEASES.md">${t('Release notes','版本说明')}</a><a href="${root}#permissions">${t('Permissions','权限')}</a><a href="${root}#remove">${t('Uninstall','卸载')}</a></div>
+<span>© 2026 Montane</span><a href="#top">${vars.top}</a></footer>
+${tpl('dialog',vars)}
+</body></html>
+`;
+  emit(dir+'index.html',html);
+  urls.push(url);
+}
+
+for (const zh of [false,true]) {
+  const articles = guides(zh);
+  for (const guide of [null,...articles]) render(zh,guide,articles);
+}
+emit('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+
+  urls.map(url=>'  <url><loc>'+url+'</loc></url>').join('\n')+'\n</urlset>\n');
+if (check) for(const path of files) if (!existsSync(join(here,'../website',path))) throw Error('Missing asset '+path);
+if (process.argv.includes('--manifest')) console.log(files.join('\n'));

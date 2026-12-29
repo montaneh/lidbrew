@@ -11,7 +11,7 @@
 <p align="center">你的 AI 需要咖啡，而你需要睡眠。</p>
 
 <p align="center">
-  <a href="https://montaneh.github.io/lidbrew-site/?lang=zh">官网</a> · <a href="https://montaneh.github.io/lidbrew-site/LidBrew-2.4.4-universal.dmg">下载 DMG · 2.4.4</a> · <a href="#从源码构建">从源码构建</a> · <a href="#第一次使用">第一次使用</a> · <a href="#常见问题">常见问题</a>
+  <a href="https://montaneh.github.io/lidbrew-site/zh/">官网</a> · <a href="https://montaneh.github.io/lidbrew-site/LidBrew-2.4.4-universal.dmg">下载 DMG · 2.4.4</a> · <a href="#从源码构建">从源码构建</a> · <a href="#第一次使用">第一次使用</a> · <a href="#常见问题">常见问题</a>
 </p>
 
 **LidBrew 是一款为 AI 任务设计的 macOS 菜单栏工具。** 它让 MacBook 在合盖后继续运行，并根据你正在进行的 AI 任务决定何时结束唤醒。
@@ -28,6 +28,8 @@
   <img src="Assets/Previews/home-zh.png" width="47%" alt="浅色待机界面，选择时间上限、合盖、任务跟踪和供电方式">
   <img src="Assets/Previews/active-zh.png" width="47%" alt="深色运行界面，显示可以合盖、剩余时间和两个正在跟踪的 AI 任务">
 </p>
+
+[Codex](https://montaneh.github.io/lidbrew-site/zh/guides/codex/) · [Claude Code](https://montaneh.github.io/lidbrew-site/zh/guides/claude-code/) · [兼容性](https://montaneh.github.io/lidbrew-site/zh/compatibility/) · [睡眠测试](https://montaneh.github.io/lidbrew-site/zh/tests/sleep/) · [版本说明](RELEASES.md)
 
 > [!IMPORTANT]
 > 合盖运行时，请把 MacBook 放在通风的硬质桌面上。**装包前请点「结束唤醒」，确认已恢复睡眠设置。** LidBrew 无法识别电脑是否已放入背包。

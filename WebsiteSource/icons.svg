@@ -1,0 +1,10 @@
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="apple" viewBox="0 0 24 24"><path fill="currentColor" d="M17.1.4c.1 1.6-.6 3.1-1.5 4.1-1 1.1-2.5 1.9-4 1.8-.2-1.6.6-3.1 1.5-4.1C14 1.2 15.7.4 17.1.4ZM21.8 17.4c-.5 1.3-1 2.4-1.9 3.6-1.1 1.5-2.1 2.9-3.9 2.9-1.4 0-2-1-4.1-1s-2.8 1-4.1 1c-1.7 0-3-1.8-4-3.3C1 16.5.5 11.3 3 8.5c1.3-1.5 3-2.1 4.5-2.1 1.8 0 3.1 1.1 4.4 1.1 1.1 0 3-1.2 5-1.2 1.7 0 3.5.8 4.6 2.3-4 2.2-3.4 7.4.3 8.8Z"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M12 3v14m-6-6 6 6 6-6M4 17v4h16v-4"/></symbol>
+<symbol id="cup" viewBox="0 0 24 24"><path d="M3 9h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 10h2a3 3 0 0 1 0 6h-2M6 6V3m4 3V3m4 3V3"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M21 13A9.3 9.3 0 0 1 11 3a9.2 9.2 0 1 0 10 10Z"/></symbol>
+<symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/></symbol>
+<symbol id="laptop" viewBox="0 0 24 24"><path d="M4 17V6q0-2 2-2h12q2 0 2 2v11m-19 1h22l-2 2H3z"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Zm-4 10 3 3 5-6"/></symbol>
+</svg>
