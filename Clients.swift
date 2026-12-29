@@ -93,6 +93,11 @@ final class DesktopMonitor:ObservableObject {
         Set(active.map { $0.rawValue + String(activities[$0]!.started!.timeIntervalSince1970) })
     }
     var canConfirmIdle:Bool { DesktopClient.allCases.filter(\.enabled).allSatisfy { (states[$0] == .idle || states[$0] == .closed) && Date().timeIntervalSince(sampled) < 10 } }
+    var hasCurrentReadings:Bool {
+        DesktopClient.allCases.filter(\.enabled).allSatisfy {
+            states[$0] != nil && states[$0] != .unavailable && Date().timeIntervalSince(sampled) < 10
+        }
+    }
     var pending:Bool { !active.isEmpty && (Date().timeIntervalSince(sampled) > 10 || activities.values.contains(where:{$0.uncertain})) }
     func poll() {
         let enabled = DesktopClient.allCases.filter(\.enabled)

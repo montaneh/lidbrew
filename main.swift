@@ -17,9 +17,13 @@ func disabled() -> Bool? {
     do { try p.run() } catch { return nil }
     let output = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
     p.waitUntilExit()
+    guard p.terminationStatus == 0 else { return nil }
     for line in output.split(separator: "\n") {
         let pair = line.split(whereSeparator: { $0.isWhitespace })
-        if pair.count == 2 && pair[0] == "SleepDisabled" { return pair[1] == "1" }
+        if pair.count == 2 && pair[0] == "SleepDisabled" {
+            guard pair[1] == "0" || pair[1] == "1" else { return nil }
+            return pair[1] == "1"
+        }
     }
     return nil
 }
@@ -52,7 +56,9 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
         command.waitUntilExit()
         return command.terminationStatus == 0
     }
-    var sleepAllowed = { disabled() == false }
+    var readSleepDisabled = disabled
+    private(set) var lidConfirmed = false
+    private(set) var sleepNeedsCheck = true
     private var manualSleepUntil: Date?
     private var sleepItem = NSMenuItem()
     var powerError: (String) -> Void = { title in
@@ -81,7 +87,7 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
     }
 
     private func submitManualSleep() {
-        guard sleepAllowed() else {
+        guard readSleepDisabled() == false else {
             powerError(L("无法确认系统已允许睡眠，未请求睡眠。","Could not verify sleep settings. Sleep was not requested."))
             return
         }
@@ -280,7 +286,12 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
         let seconds = hours * 3600
         do {
             if lid {
-                guard disabled() == false else { message = L("无法确认系统允许睡眠，未更改", "Couldn’t verify sleep settings. No changes made."); tick(); return }
+                guard readSleepDisabled() == false else {
+                    sleepNeedsCheck = true
+                    message = L("无法确认系统允许睡眠，未更改", "Couldn’t verify sleep settings. No changes made.")
+                    tick()
+                    return
+                }
                 if automatic && !Authorization.installed { message = L("请先开启一次授权", "Set up one-time authorization first."); return }
                 guard automatic || confirmLid(hours:hours, requireAC:requireAC, taskCount:watch?.count ?? 0) else { return }
                 if let problem = protection { message = L("未启动 · ", "Not started · ") + problem; tick(); return }
@@ -310,6 +321,7 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
     }
 
     func cleanup() {
+        lidConfirmed = false
         if let path = marker ?? openMarker { _ = rmdir(path) }
         automaticSession = false
         tasks = nil
@@ -337,6 +349,7 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
 
     func tick() {
         guard welcome == nil else { return }
+        if process == nil && sleepNeedsCheck { sleepNeedsCheck = readSleepDisabled() != false }
         if !removing { monitor.desktop.poll() }
         temperature = sensors.readings().filter { key,_ in
             let name = key.lowercased()
@@ -366,7 +379,8 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
             } catch { detected = nil; message = L("无法读取 AI 任务，请检查跟踪设置", "Cannot read AI tasks. Check tracking settings.") }
         }
         if let p = process, !p.isRunning {
-            let warning = marker != nil && disabled() != false
+            let warning = marker != nil && readSleepDisabled() != false
+            if marker != nil { sleepNeedsCheck = warning }
             message = warning ? L("请检查睡眠设置", "Check sleep settings") : (p.terminationStatus == 0 || stopping ? L("已结束 · 使用系统睡眠设置", "Stopped · Normal sleep settings") : L("未启动或已中断 · 请检查授权和电量", "Session interrupted. Check power and permissions."))
             if !warning, let reason { message = L("已结束 · ", "Stopped · ") + reason }
             let completed = completionPending && !quitting && p.terminationStatus == 0 && !warning && deadline != nil
@@ -379,7 +393,8 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
                 else { powerError(L("恢复睡眠设置耗时过长，请重新选择立即睡眠。","Restoring sleep took too long. Choose Sleep Now again.")) }
             } else if completed {
                 do {
-                    let restored = disabled() == false
+                    let restored = readSleepDisabled() == false
+                    sleepNeedsCheck = !restored
                     let stillDone = try monitor.finished(at:Date())
                     if CompletionPolicy.sleep(completed:stillDone && monitor.desktop.canConfirmIdle,restored:restored,active:monitor.count,closed:lidSensor()) {
                         message = try requestSleep() ? L("已结束 · 已请求合盖睡眠", "Stopped · Sleep requested with lid closed") : L("已恢复设置，睡眠请求失败", "Sleep settings restored, but the sleep request failed.")
@@ -424,8 +439,10 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
                     return
                 }
             }
+            // A deadline records when protection started, not whether it still holds.
+            lidConfirmed = !stopping && marker != nil && process?.isRunning == true && readSleepDisabled() == true
             if stopping { message = L("正在结束，请完成或取消授权…", "Stopping · Approve or cancel the pending prompt") }
-            else if marker != nil && disabled() != true { message = L("等待授权或系统确认 · 请勿合盖", "Waiting for approval · Keep the lid open") }
+            else if marker != nil && !lidConfirmed { message = L("等待授权或系统确认 · 请勿合盖", "Waiting for approval · Keep the lid open") }
             else if unlimited {
                 deadline = .distantFuture
                 message = (marker == nil ? L("开盖模式", "Open lid") : L("合盖模式", "Closed-lid mode")) + (requireAC ? L(" · 不限时 · 拔电即停", " · Unlimited · Stops when unplugged") : L(" · 不限时 · 允许电池供电", " · Unlimited · Battery allowed"))
@@ -447,15 +464,17 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
         sleepItem.toolTip = L("结束守护并让 Mac 睡眠，本地任务可能暂停。","Stop protection and sleep. Local tasks may pause.")
         stopItem.isEnabled = active && !stopping
         stopItem.isHidden = !active
-        status.title = message
         panel?.refresh()
+        let advice = panel?.model.guidance(automatic:auto,autoLid:UserDefaults.standard.bool(forKey:"autoLid"))
+        status.title = advice?.state.title ?? message
+        status.toolTip = message
         item.button?.title = temperature.map { " " + String(Int($0.rounded())) + "°" } ?? ""
         if item.button?.image == nil, let icon = Brew.logo.copy() as? NSImage {
             icon.size = NSSize(width:20,height:20)
             item.button?.image = icon
         }
         if active { item.button?.title += " •" }
-        item.button?.toolTip = "LidBrew · " + message
+        item.button?.toolTip = "LidBrew · " + status.title + (advice == nil ? "" : "\n" + message)
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

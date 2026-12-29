@@ -22,13 +22,43 @@ let id = UUID().uuidString
 func emit(_ event:String) throws {
     try Claude.receive(try JSONSerialization.data(withJSONObject:["session_id":id,"hook_event_name":event]),at:dir)
 }
-precondition(disabled() == false)
+// The installed copy may already be guarding live work. Do not change its power settings.
+keeper.readSleepDisabled = { false }
 precondition(!UserDefaults.standard.bool(forKey:"autoLid"))
+let display = Display()
+func state(_ automatic:Bool = false) -> LidState {
+    display.guidance(automatic:automatic,autoLid:true).state
+}
+precondition(state() == .wait)
+keeper.tick()
+display.refresh(keeper)
+precondition(state() == .rest && state(true) == .rest)
+display.tracking = false
+precondition(state() == .wait)
+display.tracking = true
+display.detected = nil
+precondition(state() == .wait)
+display.detected = 0
+display.uncertainTasks = true
+precondition(state() == .wait)
+display.uncertainTasks = false
+display.scanning = true
+precondition(state() == .wait)
+display.scanning = false
+display.sleepNeedsCheck = true
+precondition(state() == .wait)
 try emit("UserPromptSubmit")
 keeper.tick()
 precondition(keeper.process == nil && keeper.detected == 1)
+display.refresh(keeper)
+precondition(state() == .wait && state(true) == .wait)
+display.power = Power(ac:false,percent:75)
+display.autoRequiresPower = true
+precondition(state(true) == .wait)
 keeper.start(hours:1,lid:false)
 precondition(keeper.process != nil && !keeper.automaticSession)
+display.refresh(keeper)
+precondition(state() == .wait)
 let manualProcess = keeper.process
 UserDefaults.standard.set(true,forKey:"automatic")
 keeper.tick()
@@ -53,6 +83,8 @@ for lid in [false,true] {
     try emit("Stop")
     keeper.tick()
     precondition(keeper.monitor.idleSince != nil && !keeper.stopping)
+    display.refresh(keeper)
+    precondition(state(true) == .rest)
     keeper.monitor.idleSince = Date().addingTimeInterval(-62)
     keeper.tick()
     keeper.process?.waitUntilExit()
@@ -72,10 +104,10 @@ keeper.requestDisplaySleep = { displayCalls += 1; return true }
 keeper.powerError = { _ in powerErrors += 1 }
 keeper.displaySleepNow()
 precondition(displayCalls == 1 && keeper.process == nil && calls == 1)
-keeper.sleepAllowed = { false }
+keeper.readSleepDisabled = { true }
 keeper.sleepNow()
 precondition(calls == 1 && powerErrors == 1)
-keeper.sleepAllowed = { true }
+keeper.readSleepDisabled = { false }
 keeper.sleepNow()
 precondition(calls == 2)
 keeper.start(hours:1,lid:false)
@@ -99,6 +131,40 @@ keeper.displaySleepNow()
 keeper.sleepNow()
 precondition(powerErrors == 3)
 print("Display-only, manual sleep, cleanup ordering and failure checks passed")
+
+// Simulate the helper and changes in pmset while retaining the original deadline.
+let simulated = Keeper()
+simulated.monitor.roots = [dir]
+simulated.unlimitedAC = false
+let worker = try run("/bin/sleep",["60"])
+defer { if worker.isRunning { worker.terminate() } }
+simulated.process = worker
+simulated.marker = dir.appendingPathComponent("lease").path
+try FileManager.default.createDirectory(atPath:simulated.marker!,withIntermediateDirectories:false)
+func sample(_ disabled:Bool?) -> LidState {
+    simulated.readSleepDisabled = { disabled }
+    simulated.tick()
+    display.refresh(simulated)
+    return state()
+}
+precondition(sample(false) == .wait) // waiting for approval
+precondition(sample(true) == .ready) // intentionally untracked manual session
+precondition(sample(nil) == .wait && simulated.deadline != nil)
+precondition(sample(false) == .wait)
+precondition(sample(true) == .ready)
+display.count = 1
+precondition(state() == .ready && state(true) == .ready)
+display.uncertainTasks = true
+precondition(state() == .wait)
+display.uncertainTasks = false
+display.fallback = true
+precondition(state() == .wait)
+display.fallback = false
+display.end = display.now
+precondition(state() == .wait)
+simulated.stopping = true
+precondition(sample(true) == .wait)
+print("Ready, wait, idle, countdown and lost lid protection checks passed")
 let tmp = dir.appendingPathComponent("cleanup")
 try FileManager.default.createDirectory(at:tmp,withIntermediateDirectories:true)
 let c = tmp.appendingPathComponent("claude.json"), a = tmp.appendingPathComponent("hooks.json")
