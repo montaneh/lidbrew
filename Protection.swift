@@ -104,6 +104,25 @@ final class Tasks {
     }
     var idleSince: Date?
     var count: Int { sessions.reduce(desktop.active.count) { $0 + $1.active.count } }
+    // Match count: one per active turn, one per busy desktop app. Never delay
+    // protection for short requests or count the recent history hint as work.
+    func breakdown(recent: Record?, at now: Date) -> String {
+        var counts = [String:Int]()
+        for session in sessions where !session.active.isEmpty {
+            counts[session.source, default:0] += session.active.count
+        }
+        for client in desktop.active { counts[client.name, default:0] += 1 }
+        guard !counts.isEmpty else { return "" }
+        func title(_ name:String) -> String {
+            DesktopClient.allCases.first { $0.name == name }?.title ?? name
+        }
+        var parts = counts.sorted { $0.key < $1.key }.map { "\(title($0.key)) ×\($0.value)" }
+        if let recent, counts[recent.source] == nil, (0..<15).contains(now.timeIntervalSince(recent.end)) {
+            let name = title(recent.source)
+            parts.append(L("\(name) 刚结束", "\(name) just ended"))
+        }
+        return parts.joined(separator:" · ")
+    }
     var roots = [URL]()
     var onRecord: ((Record)->Void)?
     private var observed = Date()

@@ -194,6 +194,7 @@ final class Keeper: NSObject, ObservableObject, NSApplicationDelegate, NSWindowD
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let menu = NSMenu()
     let status = NSMenuItem()
+    let taskSources = NSMenuItem()
     var tracking = true
     let monitor = Tasks()
     let sensors = Sensors()
@@ -246,6 +247,7 @@ final class Keeper: NSObject, ObservableObject, NSApplicationDelegate, NSWindowD
     var detected:Int?
     var threshold: Int { UserDefaults.standard.integer(forKey:"threshold") }
     var tasks: Tasks?
+    private(set) var taskBreakdown = ""
     var reason: String?
     var unlimitedAC = true
     var timedAC: Bool { UserDefaults.standard.bool(forKey: "requireAC") }
@@ -311,6 +313,9 @@ final class Keeper: NSObject, ObservableObject, NSApplicationDelegate, NSWindowD
         menu.autoenablesItems = false
         status.isEnabled = false
         menu.addItem(status)
+        taskSources.isHidden = true
+        taskSources.isEnabled = false
+        menu.addItem(taskSources)
         menu.addItem(withTitle: L("打开控制窗口", "Open LidBrew"), action: #selector(presentPanel), keyEquivalent: "").target = self
         menu.addItem(withTitle:L("设置与任务历史…", "Settings & History…"),action:#selector(showSettings),keyEquivalent:",").target = self
         menu.addItem(.separator())
@@ -688,17 +693,21 @@ final class Keeper: NSObject, ObservableObject, NSApplicationDelegate, NSWindowD
         sleepItem.toolTip = L("结束守护并让 Mac 睡眠，本地任务可能暂停。","Stop protection and sleep. Local tasks may pause.")
         stopItem.isEnabled = active && !stopping
         stopItem.isHidden = !active
+        taskBreakdown = stopping ? "" : tasks?.breakdown(recent:Journal.shared.rows.first, at:Date()) ?? ""
+        taskSources.title = taskBreakdown
+        taskSources.isHidden = taskBreakdown.isEmpty
         panel?.refresh()
         let advice = panel?.model.guidance(automatic:auto,autoLid:autoLid)
         status.title = advice?.state.title ?? message
-        status.toolTip = message
+        let sources = taskBreakdown.isEmpty ? "" : "\n" + taskBreakdown
+        status.toolTip = message + sources
         item.button?.title = temperature.map { " " + String(Int($0.rounded())) + "°" } ?? ""
         if item.button?.image == nil, let icon = Brew.logo.copy() as? NSImage {
             icon.size = NSSize(width:20,height:20)
             item.button?.image = icon
         }
         if active { item.button?.title += " •" }
-        item.button?.toolTip = "LidBrew · " + status.title + (advice == nil ? "" : "\n" + message)
+        item.button?.toolTip = "LidBrew · " + status.title + (advice == nil ? "" : "\n" + message) + sources
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

@@ -29,6 +29,7 @@ import Foundation
         tasks.scan(root: dir)
         precondition(tasks.count == 2)
         let start = Date()
+        precondition(tasks.breakdown(recent:nil, at:start) == "Codex ×2")
         func check(_ seconds: Double, _ expected: Bool) throws {
             try log.write(to: file, atomically: true, encoding: .utf8)
             let result = try tasks.finished(at: start.addingTimeInterval(seconds))
@@ -159,6 +160,39 @@ import Foundation
             let snapshot = try JSONDecoder().decode(ClientEvents.Snapshot.self,from:Data(json.utf8))
             precondition(!snapshot.pending(since:0).isEmpty == busy)
         }
+        // A short Grok request overlaps one long Codex turn. Include the
+        // existing three idle samples and a second reply for the same request.
+        let overlap = Tasks()
+        overlap.sessions = [reader]
+        var recent:Record?
+        func replay(_ entries:String, _ seconds:Double, _ total:Int, _ detail:String) throws {
+            let data = Data(#"{"value":{"entries":[\#(entries)]}}"#.utf8)
+            let snapshot = try JSONDecoder().decode(ClientEvents.Snapshot.self,from:data)
+            let now = start.addingTimeInterval(seconds)
+            let signal:Signal = snapshot.pending(since:0).isEmpty ? .idle : .busy
+            if let end = overlap.desktop.activities[.grok,default:DesktopActivity()].update(signal,now:now,source:"Grok Bot") {
+                recent = end
+            }
+            precondition(overlap.count == total && overlap.breakdown(recent:recent,at:now) == detail)
+            precondition(overlap.sessions[0].active == ["b"])
+        }
+        let both = "Codex ×1 · Grok Bot ×1"
+        let replied = question + "," + answer
+        try replay("",0,1,"Codex ×1")
+        try replay(question,2,2,both)
+        try replay(question,4,2,both)
+        try replay(replied,12,2,both)
+        try replay(replied,14,2,both)
+        try replay(replied,16,1,"Codex ×1 · " + L("Grok Bot 刚结束","Grok Bot just ended"))
+        try replay(replied + "," + answer,18,1,"Codex ×1 · " + L("Grok Bot 刚结束","Grok Bot just ended"))
+        precondition(overlap.breakdown(recent:recent,at:start.addingTimeInterval(31)) == "Codex ×1")
+        let next = question.replacingOccurrences(of:"\"a\"",with:"\"b\"")
+        try replay(replied + "," + next,22,2,both)
+        overlap.sessions = []
+        precondition(overlap.breakdown(recent:recent,at:start.addingTimeInterval(23)) == "Grok Bot ×1")
+        overlap.desktop.activities.removeAll()
+        precondition(overlap.count == 0 && overlap.breakdown(recent:recent,at:start.addingTimeInterval(17)).isEmpty)
+        print("Codex + Grok Bot overlap, reply confirmation, history hint and expiry passed")
         var activity = DesktopActivity()
         for signal:Signal in [.busy,.idle,.idle,.unavailable,.idle,.idle] {
             precondition(activity.update(signal,now:start,source:"Gemini") == nil)
