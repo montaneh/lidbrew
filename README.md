@@ -9,7 +9,7 @@
 <h3 align="center">Your agents need coffee. You need sleep.</h3>
 
 <p align="center">
-  <a href="https://montaneh.github.io/lidbrew-site/">Website</a> · <a href="https://montaneh.github.io/lidbrew-site/LidBrew-2.4.5-universal.dmg">Download DMG · 2.4.5</a> · <a href="#build-from-source">Build from source</a> · <a href="#first-run">First run</a> · <a href="#faq">FAQ</a>
+  <a href="https://montaneh.github.io/lidbrew-site/">Website</a> · <a href="https://montaneh.github.io/lidbrew-site/LidBrew-2.5.0-universal.dmg">Download DMG · 2.5.0</a> · <a href="#build-from-source">Build from source</a> · <a href="#first-run">First run</a> · <a href="#faq">FAQ</a>
 </p>
 
 **My agents are still up. So am I.**
@@ -22,9 +22,9 @@ It’s 1 a.m. Codex is refactoring your code and Claude Code is still running te
   <img src="website/overnight.webp" width="640" alt="Before LidBrew, you stay up watching a task run. With LidBrew, you sleep while your agent keeps working on a closed MacBook.">
 </p>
 
-In the **source build**, **Stay online** is on by default. While plugged in, your Mac stays awake between tasks so you can connect from your phone. [How to use Stay online](#stay-online-source-build)
+**Stay online** is on by default. While plugged in, your Mac stays awake between tasks so you can connect from your phone. [How to use Stay online](#stay-online)
 
-With **Stay online** off, or in the 2.4.5 DMG, LidBrew waits **60 seconds** after the last tracked task finishes or stops.
+With **Stay online** off, LidBrew waits **60 seconds** after the last tracked task finishes or stops.
 
 - **Lid closed** → LidBrew restores your sleep settings and asks macOS to sleep.
 - **Lid open** → It restores your sleep settings and leaves you to keep working.
@@ -44,11 +44,11 @@ With **Stay online** off, or in the 2.4.5 DMG, LidBrew waits **60 seconds** afte
 
 **macOS 14 or later · Native on Apple silicon and Intel.** Choose one of the two methods below.
 
-**Already using LidBrew 2.4.1 or later?** Click the coffee cup in the menu bar and choose **Check for Updates…**. If protection is active, LidBrew waits to relaunch until it ends.
+**Already using LidBrew 2.4.1 or later?** Click the coffee cup in the menu bar and choose **Check for Updates…**. If the update is waiting, finish your tasks, open the lid and click **Stop**.
 
 ### Download the DMG
 
-1. [Download LidBrew 2.4.5 for Mac](https://montaneh.github.io/lidbrew-site/LidBrew-2.4.5-universal.dmg) ([SHA-256](https://montaneh.github.io/lidbrew-site/SHA256.txt)).
+1. [Download LidBrew 2.5.0 for Mac](https://montaneh.github.io/lidbrew-site/LidBrew-2.5.0-universal.dmg) ([SHA-256](https://montaneh.github.io/lidbrew-site/SHA256.txt)).
 2. Open the DMG, drag LidBrew to Applications, then launch it from there.
 
 No Terminal or developer tools required. This build is locally signed and not notarized by Apple. macOS may block it.
@@ -100,7 +100,7 @@ Stopping protection does not cancel your AI tasks, but sleep can pause local wor
 | Goal | Settings |
 | --- | --- |
 | Keep working until the agents finish | Turn off **Stay online** and keep task tracking on. |
-| Reach my Mac from my phone between tasks | Plug in and leave **Automatic → Stay online** on (source build). |
+| Reach my Mac from my phone between tasks | Plug in and leave **Automatic → Stay online** on. |
 | Stay awake for up to four hours | Choose **4 hr** with tracking on. The session ends early if tasks finish, or at the time limit even if they're still running. |
 | Let the display go dark while the lid stays open | Turn off **Keep awake with lid closed**. No lid authorization is needed. |
 | Run on battery | Turn off **Power adapter only**. LidBrew stops keeping your Mac awake at 20% charge. |
@@ -114,7 +114,9 @@ Automatic mode initially protects your Mac with the lid open. If protection is a
 
 Automatic mode uses the power preference for **Unlimited**. On launch, Unlimited defaults to adapter power only. Stopping manually prevents the same task from immediately restarting a session. Quitting LidBrew ends automatic monitoring.
 
-### Stay online (source build)
+### Stay online
+
+[Try the two switches on the website](https://montaneh.github.io/lidbrew-site/#stay-online)
 
 Want to start a task from your phone later? Leave **Automatic → Stay online** on. It’s enabled by default. If you turn it off, LidBrew remembers your choice. While plugged in, your Mac stays awake even after the last task ends. You can lock it with ⌃⌘Q and turn off the display. Wait for **Safe to close the lid** before closing it.
 

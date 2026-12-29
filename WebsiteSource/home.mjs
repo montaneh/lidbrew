@@ -1,11 +1,31 @@
 export const home = version => ({
+online:['Stay online','随时在线'],
+standbyTitle:['One more idea<br>on the go?','刚出门，<br>又想到一个任务？'],
+standbyCopy:['Send it to Codex from your phone. By default, LidBrew keeps your Mac awake on power, even when the last task is done. Lock the screen or turn off the display before you go.','用手机发给 Codex。Mac 充电时，即使上一项任务已经结束，LidBrew 也会让它保持清醒。锁屏或熄屏都可以。'],
+standbySetup:['Set up remote access first. Keep Codex open and your Mac online. LidBrew can’t wake a sleeping Mac remotely.','请先设置好 Codex 远程连接，保持客户端运行和 Mac 联网。LidBrew 无法远程唤醒已睡眠的 Mac。'],
+automatic:['Automatic','自动守护'],
+tryControls:['Try the switches','试试这两个开关'],
+onlineHint:['Stay awake even without AI tasks','即使没有 AI 任务也保持唤醒'],
+adapter:['Power adapter only','仅充电时运行'],
+adapterHint:['Resets to on when LidBrew restarts','每次启动 LidBrew 时默认开启'],
+outcomes:[[
+'On power or battery, protect active tasks only. Stop at 20% on battery.',
+'Protect tasks while plugged in. Unplugging ends protection.',
+'Stay awake between tasks, even on battery. Protection stops at 20% on battery.',
+'By default, your Mac stays awake between tasks while plugged in. Unplug to stop.'
+],[
+'有任务才守护。可以使用电池，电量降至 20% 时停止。',
+'充电且有任务时才守护。拔电后停止守护。',
+'拔电后也随时在线，即使没有任务。电量降至 20% 时停止守护。',
+'充电时随时在线，任务结束后继续待命。拔电后停止守护。'
+]],
 contrast:['Before & after','使用前后'],
 sceneTitle:['Your AI keeps working. You can step away.','AI 还在忙，你可以先走开。'],
 before:['Before LidBrew','没有 LidBrew'],after:['With LidBrew','有了 LidBrew'],
 lateNight:['My agent’s still up. So am I.','AI 没下班，我也不敢睡。'],
 lateNightLine:['“It’s 1 a.m. If I close the lid, will I lose the connection again?”','「都凌晨一点了。现在合盖，任务会不会又断了？」'],
 bedtime:['You can call it a night.','今晚，你先睡。'],
-bedtimeLine:['Close the lid when prompted. Your agent keeps working. When it’s done, your Mac can sleep too.','看到「可以合盖了」，就安心睡。AI 忙完，Mac 也能睡。'],
+bedtimeLine:['Close the lid when prompted. Your agent keeps working. Want your Mac to sleep afterward? Turn off Stay online.','看到「可以合盖了」，就安心睡。想让 Mac 忙完也休息，关闭「随时在线」即可。'],
 wedge:['Afraid to close the lid.','端着Mac，走到哪儿都不敢合'],
 wedgeLine:['“I carry my Mac half-open so my agent keeps coding.”','「AI 还在写代码。就走这几步，我也不敢合盖。」'],
 snap:['Snap it shut and go.','咔哒一声，轻松合盖走人。'],
@@ -18,20 +38,20 @@ darkLine:['“Screen off. AI on.”','「屏幕休息，AI 不休息。」'],
 lockHint:['Press ⌃⌘Q to lock. A dark screen isn’t always locked.','离座前按 ⌃⌘Q 锁屏。「立即熄屏」只关闭显示器。'],
 how:['How it works','工作原理'],features:['Features','功能'],faq:['FAQ','常见问题'],download:['Download','下载'],get:['Download for Mac','下载 Mac 版'],play:['See it in action','观看演示'],eyebrow:['A menu bar app for Mac','Mac 菜单栏工具'],
 headline:['Your agents<br>need coffee.<br><em>You need sleep.</em>','你的 AI 需要咖啡，<br><em>而你需要睡眠。</em>'],
-sub:['Close your MacBook while Codex or Claude Code works. A minute after the last tracked task ends, LidBrew requests sleep if the lid is still closed.','合上 MacBook，让 Codex 或 Claude Code 继续工作。最后一项跟踪任务结束一分钟后，仍合盖就请求睡眠，开盖只恢复原有设置。'],
+sub:['Close your MacBook and let Codex or Claude Code keep working. Stay online for the next task, or let your Mac sleep when the work is done.','合上 MacBook，让 Codex 或 Claude Code 继续工作。充电时默认随时在线，方便手机连回来。也可以让 Mac 忙完就睡。'],
 source:['View source on GitHub','查看 GitHub 源码'],
 platform:['macOS 14+   ·   Apple silicon & Intel   ·   v'+version,'macOS 14+   ·   Apple 芯片和 Intel   ·   v'+version],
 works:['Works with','支持的客户端'],doubao:['Doubao','豆包'],hook:['Who knows how long a task will take?','这次任务要跑多久？不用猜。'],
 flow:[[
-['Start a task as usual.','Leave LidBrew in your menu bar. Automatic mode is on by default. It keeps your Mac awake when it detects work from a connected agent.'],
-['Close the lid when it’s ready.','For closed-lid use, authorize LidBrew and enable it in Settings. Check the task list, wait for “Safe to close the lid,” then lock your screen and close your MacBook.'],
-['Give it one quiet minute.','When all tracked tasks end, a 60-second countdown starts. New work cancels it. Lid closed? LidBrew requests sleep. Lid open? It restores normal sleep settings and leaves you to work.']
+['Start a task. Or come back later.','Automatic mode keeps your Mac awake on power, even between tasks. To use the battery too, turn off Power adapter only. Protection stops at 20% on battery.'],
+['Wait for the all-clear.','For closed-lid use, set up one-time authorization and enable it in Settings. Check your tasks and wait for “Safe to close the lid.” Lock your screen, then close your MacBook.'],
+['Want your Mac to sleep afterward?','Turn off Stay online. After 60 seconds without a tracked task, LidBrew restores normal sleep settings. If the lid is still closed and checks pass, it requests sleep. A new task cancels the countdown.']
 ],[
-['像平时一样发起任务','让 LidBrew 留在菜单栏。自动守护默认开启，检测到已连接的 AI 开始工作，就会让 Mac 保持唤醒。'],
-['看到「可以合盖了」，再合盖','首次合盖使用时，在设置中完成一次授权并开启「自动守护时允许合盖」。核对任务列表，等提示出现后锁屏、合盖。'],
-['留一分钟，等下一项任务','全部任务结束后，LidBrew 等待 60 秒。有新任务就取消倒计时。合盖时请求睡眠，开盖时只恢复原来的睡眠设置，继续用电脑也不受打扰。']
+['现在发任务，或稍后再发','自动守护默认开启。充电时，没有任务也能待命。想用电池待命，关闭「仅充电时运行」即可。电量降至 20% 时停止守护。'],
+['看到「可以合盖了」，再合盖','第一次使用时，在设置中完成一次授权，开启「自动守护时允许合盖」。核对任务，等提示出现后锁屏、合盖。'],
+['想让 Mac 忙完就睡？','关闭「随时在线」。最后一项任务结束 60 秒后，开盖只恢复原有设置，合盖且复查通过则请求睡眠。期间有新任务，倒计时就会取消。']
 ]],
-slept:['Mac asleep','Mac 已睡眠'],test:['One plugged-in MacBook test. Sleep began 69 seconds after LidBrew confirmed the last task ended. Only Doubao was still running when the display turned off.','一次充电时的合盖实测。LidBrew 确认最后一项任务结束后 69 秒，Mac 进入睡眠。系统记录熄屏时，仅豆包仍在运行。'],
+slept:['Mac asleep','Mac 已睡眠'],test:['Task-based protection · In one plugged-in test, sleep began 69 seconds after the last task ended. Only Doubao was active at display-off.','任务守护实测 · 这次测试中，Mac 在充电。熄屏时仅豆包仍在运行，最后一项任务结束 69 秒后，Mac 进入睡眠。'],
 tools:['Stay awake on your terms.','什么时候醒，什么时候睡，由你决定。'],
 cards:[[
 ['Beyond AI tasks','Run a build, export a video or finish a download. Choose Manual, turn off tracking and set a timer for 1, 4, 8 or 12 hours. Unlimited is available too.'],
@@ -43,8 +63,10 @@ cards:[[
 ['照看电量与温度','默认仅充电时运行。允许使用电池时，电量降至 20% 会停止守护。在可读取温度的 Mac 上，默认温度上限为 85°C。']
 ]],
 questions:[[
+['Can I wake my Mac from my phone?', 'Stay online keeps your Mac awake so you can reconnect through a remote service you’ve already set up. It can’t wake a sleeping Mac or restore a lost network connection. Set up Codex remote access and test it before leaving.'],
+['Will my Mac sleep when the last task ends?', 'Stay online is on by default in Automatic mode. Turn it off to restore sleep settings one minute after the last tracked task ends. LidBrew requests sleep only if the lid is closed and the final checks pass.'],
 ['Can I hide LidBrew from the Dock?', 'Close the last window and choose Keep Running in Background, or select Keep in Menu Bar Only from More. Protection continues. Click the coffee cup and choose Open LidBrew to bring it back. Select Remember my choice to skip the prompt. Change it under Startup & updates.'],
-['How do I get updates?', 'On 2.4.1 or later, click the menu bar coffee cup and choose Check for Updates. LidBrew waits until protection ends before relaunching. Enable automatic checks and downloads in Settings & History → Startup & updates. For earlier versions, install the latest DMG once.'],
+['How do I get updates?', 'On 2.4.1 or later, click the menu bar coffee cup and choose Check for Updates. If an update is waiting, finish your tasks, open the lid and choose Stop. Enable automatic checks and downloads in Settings & History → Startup & updates. For earlier versions, install the latest DMG once.'],
 ['How do I install or remove LidBrew?','Drag LidBrew from the DMG to Applications. No Terminal or developer tools are needed. Choose Open at login in Settings if you want it to launch with your Mac. Uninstall LidBrew in Settings disconnects client integrations, removes LidBrew settings and history, and moves the app to Trash.'],
 ['Which AI clients can I use?','Codex works directly with local sessions. Connect Claude Code or Antigravity in Settings, then restart the client. Gemini, Doubao and Grok Bot desktop tracking is experimental. Enable each in Apps. Each desktop client counts as one activity.'],
 ['Do I need to keep a chat window open?','LidBrew tracks local events and caches, even when the display is off. Keep the app and your AI clients running. Client updates, missing logs and delayed cache writes can affect detection. Verify your tasks before closing the lid.'],
@@ -54,8 +76,10 @@ questions:[[
 ['Can I put my MacBook in a bag?','Never pack a running MacBook. Keep it on a hard, ventilated surface. LidBrew cannot detect a bag. Stop protection and confirm normal sleep settings are restored before packing.'],
 ['Why does closed-lid mode need permission?','Keeping a closed MacBook awake temporarily changes system sleep settings. You can approve a manual session or set up one-time authorization for automatic use. Open-lid mode needs no administrator approval.']
 ],[
+['可以用手机远程唤醒已经睡着的 Mac 吗？','不可以。「随时在线」能让 Mac 提前保持清醒。请先设置好 Codex 远程连接，离开前用手机试连。Mac 需要联网，Codex 也要保持运行。'],
+['最后一个任务结束后，Mac 会自动睡眠吗？','自动守护默认开启「随时在线」，任务结束后仍会待命。如果希望忙完就睡，请关闭「随时在线」。最后一项任务结束 60 秒后，开盖只恢复设置，合盖且复查通过才请求睡眠。'],
 ['能只保留菜单栏图标吗？','关闭最后一个窗口时选择「在后台继续守护」，或在「更多」里选择「仅在菜单栏运行」，守护会继续。点击菜单栏咖啡杯，选择「打开控制窗口」即可恢复。勾选「记住我的选择」可跳过提示，之后可在「启动与更新」中修改。'],
-['如何更新？','2.4.1 及以上版本可点击菜单栏咖啡杯，选择「检查更新…」。守护结束后才会重启。想自动检查和下载更新，请前往「设置与任务历史 → 启动与更新」。更早的版本需先手动安装一次新版 DMG。'],
+['如何更新？','2.4.1 及以上版本可点击菜单栏咖啡杯，选择「检查更新…」。若更新正在等待，请在任务完成后开盖，点「结束唤醒」。想自动检查和下载更新，请前往「设置与任务历史 → 启动与更新」。更早的版本需先手动安装一次新版 DMG。'],
 ['怎么安装和卸载？','打开 DMG，把 LidBrew 拖入「应用程序」，无需终端或开发工具。需要随 Mac 启动时，可在设置开启「登录时启动」。选择「卸载 LidBrew」会断开客户端、清理设置和历史，并把应用移至废纸篓。'],
 ['支持哪些 AI 客户端？','Codex 本地任务可直接识别。Claude Code 和 Antigravity 需在设置中连接后重启客户端。Gemini、豆包、Grok Bot 桌面版为实验性支持，需在「客户端」分别开启，每个应用最多计为一项。'],
 ['熄屏之后还能跟踪吗？','LidBrew 读取本地事件和缓存，不依赖聊天窗口一直可见。请保持应用和客户端运行。版本更新、日志缺失或缓存写入延迟可能影响检测，合盖前请确认任务已识别。'],
@@ -70,13 +94,13 @@ install:['One DMG for Apple silicon and Intel Macs running macOS 14 or later. Op
 sign:['Preview build · Locally signed, not notarized by Apple. macOS may block it. Only open software you trust.','预览版采用本地签名，尚未经 Apple 公证，macOS 可能阻止打开。请仅运行你信任的软件。'],
 dmg:['Download DMG · v'+version,'下载 DMG · v'+version],
 states:[[
-['Automatic mode','Safe to close the lid','Plugged in · Unlimited','Sleep after all tasks finish','00:24:16'],
+['Stay online','Safe to close the lid','Plugged in · Unlimited','Stay awake between tasks','00:24:16'],
 ['Lid closed','Still working','Waiting for Gemini','Your Mac stays awake','00:25:43'],
-['Tasks finished','Sleep in 60s','All three tasks finished','New work cancels sleep','00:26:11'],
-['Lid closed','Mac asleep','Sleep settings restored','Demo complete · 60 seconds later','00:27:11']
+['Stay online','Standing by','All three tasks finished','Ready for your next task','00:26:11'],
+['Lid closed','Back to work','New Codex task from your phone','Stay awake between tasks','00:32:08']
 ],[
-['自动守护中','可以合盖了','充电器供电 · 不限时','全部任务结束后自动睡眠','00:24:16'],
+['随时在线','可以合盖了','充电器供电 · 不限时','任务结束后继续待命','00:24:16'],
 ['已合盖','任务仍在继续','正在等待 Gemini','Mac 正保持唤醒','00:25:43'],
-['任务已结束','60 秒后睡眠','3 个任务全部结束','检测到新任务将取消睡眠','00:26:11'],
-['已合盖','Mac 已睡眠','已恢复系统睡眠设置','演示结束 · 60 秒后','00:27:11']
+['随时在线','Mac 正在待命','3 个任务全部结束','等你发来下一项任务','00:26:11'],
+['已合盖','又开工了','从手机给 Codex 发来新任务','任务结束后继续待命','00:32:08']
 ]]});

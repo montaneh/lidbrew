@@ -11,7 +11,7 @@
 <p align="center">你的 AI 需要咖啡，而你需要睡眠。</p>
 
 <p align="center">
-  <a href="https://montaneh.github.io/lidbrew-site/zh/">官网</a> · <a href="https://montaneh.github.io/lidbrew-site/LidBrew-2.4.5-universal.dmg">下载 DMG · 2.4.5</a> · <a href="#从源码构建">从源码构建</a> · <a href="#第一次使用">第一次使用</a> · <a href="#常见问题">常见问题</a>
+  <a href="https://montaneh.github.io/lidbrew-site/zh/">官网</a> · <a href="https://montaneh.github.io/lidbrew-site/LidBrew-2.5.0-universal.dmg">下载 DMG · 2.5.0</a> · <a href="#从源码构建">从源码构建</a> · <a href="#第一次使用">第一次使用</a> · <a href="#常见问题">常见问题</a>
 </p>
 
 **AI 没下班，我也不敢睡。**
@@ -24,9 +24,9 @@
   <img src="website/overnight.webp" width="640" alt="使用前，熬夜守着任务进度。使用后，MacBook 合盖放在桌上，AI 继续工作，你安心入睡。">
 </p>
 
-**源码版默认开启「随时在线」**。充电时，即使任务全都结束，Mac 也会保持清醒，方便你用手机随时连回来。[了解随时在线](#随时在线源码版)
+**默认开启「随时在线」**。充电时，即使任务全都结束，Mac 也会保持清醒，方便你用手机随时连回来。[了解随时在线](#随时在线)
 
-在任务守护模式下，LidBrew 会在最后一项任务结束后等待 **60 秒**。关闭「随时在线」或使用 2.4.5 的 DMG 版时，都遵循这一规则。
+关闭「随时在线」后，LidBrew 会在最后一项跟踪任务结束后等待 **60 秒**。
 
 - **仍然合盖** → 恢复系统睡眠设置，主动请求 Mac 进入睡眠。
 - **已经开盖** → 只恢复系统睡眠设置，你可以继续工作。
@@ -46,11 +46,11 @@
 
 **macOS 14 或更新版本 · 原生支持 Apple 芯片和 Intel。** 以下两种方式任选一种。
 
-**已经安装了 2.4.1 或更新版本？** 点击菜单栏咖啡杯，选择「检查更新…」。如果正在守护任务，LidBrew 会等守护结束后再重启。
+**已经安装了 2.4.1 或更新版本？** 点击菜单栏咖啡杯，选择「检查更新…」。若更新正在等待，请在任务完成后开盖，点「结束唤醒」。
 
 ### 下载 DMG
 
-1. [下载 LidBrew 2.4.5 通用安装包](https://montaneh.github.io/lidbrew-site/LidBrew-2.4.5-universal.dmg)（[SHA-256](https://montaneh.github.io/lidbrew-site/SHA256.txt)）。
+1. [下载 LidBrew 2.5.0 通用安装包](https://montaneh.github.io/lidbrew-site/LidBrew-2.5.0-universal.dmg)（[SHA-256](https://montaneh.github.io/lidbrew-site/SHA256.txt)）。
 2. 打开 DMG，将 LidBrew 拖入「应用程序」，从那里启动。
 
 无需终端或开发工具。当前版本使用本地签名，未经 Apple 公证，macOS 可能阻止打开。
@@ -102,7 +102,7 @@ open build/LidBrew.app
 | 想做的事 | 推荐设置 |
 | --- | --- |
 | 让 AI 跑完再休息 | 关闭「随时在线」，保留任务跟踪 |
-| 没有任务时也想从手机连回 Mac | 给 Mac 充电，保持「自动守护 → 随时在线」开启（源码版） |
+| 没有任务时也想从手机连回 Mac | 给 Mac 充电，保持「自动守护 → 随时在线」开启 |
 | 最多再跑 4 小时 | 选「4 小时」，开启跟踪。任务提前结束会提前释放唤醒，到达上限也会停止保护 |
 | 让屏幕熄灭，保持电脑工作 | 关闭「合盖后继续运行」，保持开盖，无需合盖授权 |
 | 没有电源，也想合盖运行 | 关闭「仅充电时运行」。电池供电降至 20% 时停止保护 |
@@ -116,7 +116,9 @@ open build/LidBrew.app
 
 自动守护使用不限时模式的供电偏好。重新启动应用时，不限时模式默认恢复为仅充电时运行。手动停止后，同一个任务不会立刻重新触发守护。退出 LidBrew 后，自动守护也会停止。
 
-### 随时在线（源码版）
+### 随时在线
+
+[在官网试试两个开关的效果](https://montaneh.github.io/lidbrew-site/zh/#stay-online)
 
 出门后突然有了想法，想用手机给 Mac 上的 Codex 发任务？在「自动守护」里，用下面两个开关选择何时待命。可以按 ⌃⌘Q 锁屏，也可以熄屏。合盖前请等到「可以合盖了」。
 

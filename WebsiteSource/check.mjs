@@ -23,7 +23,14 @@ for(const [url,html] of pages){
   assert.ok(html.includes('property="og:url" content="'+url+'"'));
   assert.ok(html.includes('property="og:image" content="'+site+'share-'+(zh?'zh':'en')+'.png"'));
   assert.equal((html.match(/<h1>.+?<\/h1>/g)||[]).length,1);
-  assert.equal((html.match(/<details /g)||[]).length,route?0:10);
+  assert.equal((html.match(/<details /g)||[]).length,route?0:12);
+  if (!route) {
+    assert.ok(html.includes('id="stay-online"') && html.includes(zh?'随时在线':'Stay online'));
+    assert.equal((html.match(/role="switch"/g)||[]).length,2);
+    const outcomes = JSON.parse(html.match(/id="outcomes" type="application\/json">(.+?)<\/script>/)[1]);
+    assert.equal(new Set(outcomes).size,4);
+    assert.ok(html.includes('id="result">'+outcomes[3]+'</output>'));
+  }
   assert.ok(html.includes('href="https://github.com/montaneh/lidbrew"'));
   const graph = JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])['@graph'];
   const app = graph.find(x=>x['@type']==='SoftwareApplication');

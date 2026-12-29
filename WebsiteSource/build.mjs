@@ -49,10 +49,10 @@ function render(zh, guide, articles){
   const share = base+t('share-en.png','share-zh.png');
   const title = guide ? guide.title+' · LidBrew' : t(
     'LidBrew for Mac — Run Codex & Claude Code With the Lid Closed',
-    'LidBrew｜MacBook 合盖运行 Codex 和 Claude Code，任务结束后自动睡眠');
+    'LidBrew｜MacBook 合盖运行 Codex 和 Claude Code，随时在线或完工后睡眠');
   const appDescription = t(
-    'Keep your MacBook awake while tracked AI tasks run. Once they finish, LidBrew requests sleep if the lid is closed. Download the DMG or build from source.',
-    'LidBrew 是开源 macOS 菜单栏工具。合盖运行需授权。最后一项跟踪任务结束 60 秒后，仍合盖则请求睡眠，开盖只恢复原有设置。支持 Apple 芯片和 Intel。');
+    'Run Codex and Claude Code with your MacBook closed. Stay online between tasks while plugged in, or let your Mac sleep after work. Download the universal DMG.',
+    'LidBrew 是开源 Mac 菜单栏工具。授权后可合盖运行 Codex 和 Claude Code。默认充电时随时在线，方便从手机连接。也可选择任务结束后睡眠。支持 Apple 芯片和 Intel。');
   const description = guide?.intro ?? appDescription;
   const data = {'@context':'https://schema.org','@graph':[
     {'@type':'WebPage','@id':url+'#page',url,name:title,description,inLanguage:lang,about:{'@id':base+'#app'}},
@@ -81,7 +81,7 @@ function render(zh, guide, articles){
     body = `<div class="guideTop" id="top">${vars.header}
       <div class="reading"><a class="kicker" href="${root}#guides">← ${vars.guides} / ${guide.label}</a>
       <h1>${guide.title}</h1><p>${guide.intro}</p>
-      <small>${t('Source reviewed Dec 29, 2026','源码核对于 2026 年 12 月 29 日')} · LidBrew 2.4.4</small></div></div>
+      <small>${t('Source reviewed Dec 29, 2026','源码核对于 2026 年 12 月 29 日')} · LidBrew ${version}</small></div></div>
       <main><article class="reading">
       ${sections}
       <aside>${t('Before packing your MacBook, stop protection and confirm it has gone to sleep. LidBrew cannot detect a bag.','装包前请结束守护并确认 Mac 已睡眠。LidBrew 无法检测电脑是否已装包。')}</aside>
@@ -91,13 +91,15 @@ function render(zh, guide, articles){
   } else {
     const [mode,state,detail,policy,elapsed] = vars.states[0];
     const panels = (items,icons) => items.map(([h,p],i)=>'<div>'+(icons?icon(icons[i]):'')+'<h3>'+h+'</h3><p>'+p+'</p></div>').join('\n');
-    const tags = ['menu-bar','updates','remove','clients','display','history','privacy','limits','safety','permissions'];
+    const tags = ['remote','after-tasks','menu-bar','updates','remove','clients','display','history','privacy','limits','safety','permissions'];
+    if (vars.questions.length !== tags.length) throw Error('Missing FAQ anchor');
     const clients = [
       ['Codex',t('Direct','直接识别'),'guides/codex/'],
       ['Claude Code · Antigravity',t('Connect & restart','连接后重启'),'compatibility/'],
       [t('Gemini · Doubao · Grok Bot','Gemini · 豆包 · Grok Bot'),t('Experimental','实验性支持'),'compatibility/']
     ];
     body = tpl('home',{...vars,mode,state,detail,policy,elapsed,guideLinks,
+      defaultOutcome:escape(vars.outcomes[3]),outcomes:json(vars.outcomes),
       clients:'<div class="wrap clients">'+clients.map(([name,status,path])=>'<a href="'+path+'"><b>'+name+'</b><span>'+status+' ↗</span></a>').join('')+'</div>',
       steps:vars.states.map((v,i)=>'<button aria-pressed="'+(i===0)+'" aria-label="'+escape(v[1])+'" title="'+escape(v[1])+'"></button>').join(''),
       states:json(vars.states),flow:panels(vars.flow),cards:panels(vars.cards,['cup','moon','shield']),
@@ -137,9 +139,9 @@ function render(zh, guide, articles){
 <link rel="icon" href="${assets}mark.png">
 ${guide?'':`<link rel="preload" href="${assets}dawn-small.webp" as="image" media="(max-width:830px)">
 <link rel="preload" href="${assets}dawn.webp" as="image" media="(min-width:831px)">`}
-<link rel="stylesheet" href="${assets}site.css?v=10">
-<noscript><style>#play,.demoControls{display:none}</style></noscript>
-<script defer src="${assets}site.js?v=10"></script></head>
+<link rel="stylesheet" href="${assets}site.css?v=11">
+<noscript><style>#play,.demoControls,#try-controls{display:none}</style></noscript>
+<script defer src="${assets}site.js?v=11"></script></head>
 <body>${read('icons.svg')}${body}
 <footer class="wrap"><a class="brand" href="${root}"><img src="${assets}mark.png" alt="">LidBrew</a>
 <div class="refs"><a href="${repo}">GitHub</a><a href="${repo}/issues">${t('Feedback','问题反馈')}</a>
