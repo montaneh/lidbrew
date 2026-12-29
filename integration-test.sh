@@ -351,6 +351,12 @@ func finishWorkers(_ k:Keeper) {
     k.tick()
     precondition(k.process == nil && k.lidProcess == nil)
 }
+// The mock helper restores sleep when its lease is removed. releaseWake()
+// can re-enter tick() after both workers exit, before the calling test resumes.
+func mockLidActive(_ keeper:Keeper) -> Bool {
+    guard let path = keeper.marker else { return false }
+    return FileManager.default.fileExists(atPath:path)
+}
 let live = Keeper()
 live.lidInstalled = false
 live.monitor.roots = [dir]
@@ -383,7 +389,7 @@ live.finishLidAuthorization(enabling:true,success:true,installed:true)
 precondition(live.autoLid && live.changingLid && !live.lidConfirmed && live.process === original)
 display.refresh(live)
 precondition(state(true) == .wait)
-live.readSleepDisabled = { true }
+live.readSleepDisabled = { mockLidActive(live) }
 live.tick()
 display.refresh(live)
 precondition(live.lidConfirmed && state(true) == .ready && !live.changingLid)
@@ -414,7 +420,7 @@ try emit("Stop")
 live.tick()
 let grace = live.monitor.idleSince
 live.setSessionLid(true)
-live.readSleepDisabled = { true }
+live.readSleepDisabled = { mockLidActive(live) }
 live.tick()
 precondition(live.process === original && live.autoLid && live.lidConfirmed && grace != nil && live.monitor.idleSince == grace)
 live.lidSensor = { true }
@@ -429,7 +435,7 @@ live.lidSensor = { false }
 live.finishLidAuthorization(enabling:true,success:true,installed:true)
 live.setStayOnline(true)
 precondition(live.onlineActive && live.lidProcess?.isRunning == true && !live.lidConfirmed)
-live.readSleepDisabled = { true }
+live.readSleepDisabled = { mockLidActive(live) }
 live.tick()
 precondition(live.lidConfirmed)
 live.readSleepDisabled = { false }
@@ -513,7 +519,7 @@ for cutoff in ["battery", "thermal", "stalled", "stop", "sleep", "interrupted"] 
     live.setStayOnline(true)
     precondition(live.onlineActive && live.lidProcess == nil)
     live.setSessionLid(true)
-    live.readSleepDisabled = { true }
+    live.readSleepDisabled = { mockLidActive(live) }
     live.tick()
     precondition(live.lidConfirmed && live.onlineActive)
     let sleeps = calls

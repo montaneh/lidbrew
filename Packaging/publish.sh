@@ -22,7 +22,7 @@ if [ "$mode" = --release ]; then
   grep -Fq "<key>CFBundleShortVersionString</key><string>$version</string>" build.sh
   test "$version" = "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' build/LidBrew.app/Contents/Info.plist)"
   check_download website
-  build/deps/bin/sign_update --account lidbrew-montaneh --verify website/appcast.xml
+  swift Packaging/verify-release.swift website
   printf '%s\n' "$name" SHA256.txt appcast.xml >> "$dir/manifest"
 fi
 remote=https://github.com/montaneh/lidbrew-site.git
