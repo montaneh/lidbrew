@@ -6,6 +6,7 @@ struct LidConfirmation: View {
     let requireAC: Bool
     let taskCount: Int
     let logo: NSImage
+    var switching = false
     let finish: (Bool) -> Void
 
     var taskText: String {
@@ -33,7 +34,7 @@ struct LidConfirmation: View {
                     .shadow(color:.black.opacity(0.10),radius:3,y:2).accessibilityHidden(true)
                 VStack(alignment:.leading,spacing:6) {
                     Text(L("开启合盖运行？", "Run with the lid closed?")).font(.system(size:21,weight:.semibold))
-                    Text(hours == 0 ? L("LidBrew  ·  不限时", "LidBrew  ·  Unlimited") : L("LidBrew  ·  最长 \(hours) 小时", "LidBrew  ·  Up to \(hours) hr"))
+                    Text(switching ? L("本次守护的时限不变","Your current time limit stays the same.") : hours == 0 ? L("LidBrew  ·  不限时", "LidBrew  ·  Unlimited") : L("LidBrew  ·  最长 \(hours) 小时", "LidBrew  ·  Up to \(hours) hr"))
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -64,7 +65,7 @@ struct LidConfirmation: View {
     }
 }
 
-func confirmLid(hours:Int, requireAC:Bool, taskCount:Int) -> Bool {
+func confirmLid(hours:Int, requireAC:Bool, taskCount:Int, switching:Bool = false) -> Bool {
     let panel = NSPanel(contentRect:.zero,styleMask:[.titled,.fullSizeContentView],backing:.buffered,defer:false)
     panel.title = L("允许合盖运行？", "Allow closed-lid use?")
     panel.titleVisibility = .hidden
@@ -72,7 +73,7 @@ func confirmLid(hours:Int, requireAC:Bool, taskCount:Int) -> Bool {
     panel.isReleasedWhenClosed = false
     panel.isMovableByWindowBackground = true
     let logo = Brew.logo
-    let view = NSHostingView(rootView:LidConfirmation(hours:hours,requireAC:requireAC,taskCount:taskCount,logo:logo) { ok in
+    let view = NSHostingView(rootView:LidConfirmation(hours:hours,requireAC:requireAC,taskCount:taskCount,logo:logo,switching:switching) { ok in
         NSApp.stopModal(withCode:ok ? .OK : .cancel)
     })
     view.safeAreaRegions = []

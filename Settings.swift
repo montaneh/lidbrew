@@ -22,7 +22,7 @@ extension Keeper {
 }
 
 struct Preferences: View {
-    let keeper:Keeper
+    @ObservedObject var keeper:Keeper
     @ObservedObject var journal = Journal.shared
     @AppStorage(CloseAction.key) var closeAction = CloseAction.ask
     @AppStorage("automatic") var automatic = true
@@ -31,11 +31,10 @@ struct Preferences: View {
     @AppStorage("notify") var notify = false
     @AppStorage("claude") var claude = false
     @AppStorage("interfaceLanguage") var language = "system"
-    @State var installed = Authorization.installed
+    var installed:Bool { keeper.lidInstalled }
     @State var feedback = ""
     @State var tab = 0
     @State var confirming = false
-    @State var pending = false
 
     var body: some View {
         VStack(spacing:12) {
@@ -71,8 +70,9 @@ struct Preferences: View {
                     }
                     Section(L("自动守护", "Automatic mode")) {
                         Toggle(L("AI 任务开始时自动保持唤醒", "Keep awake automatically when AI tasks start"),isOn:$automatic)
-                        Toggle(L("自动守护时允许合盖", "Allow closed-lid use in automatic mode"),isOn:$autoLid).disabled(!installed || !automatic)
-                        Text(!automatic ? L("运行期间自动检测 Codex 和已接入的 AI 任务。", "Detect Codex and connected AI tasks while LidBrew is running.") : !installed ? L("目前仅支持开盖。请先结束唤醒，再在下方完成合盖授权。", "Open lid only. Stop protection before setting up lid access below.") : L("充电时默认保持唤醒。如需任务结束后睡眠，请在主界面关闭「随时在线」。", "By default your Mac stays awake on power. Turn off Stay online in the main window to allow sleep after tasks finish.")).font(.callout).foregroundStyle(.secondary)
+                        Toggle(L("自动守护时允许合盖", "Allow closed-lid use in automatic mode"),
+                               isOn:Binding(get:{ installed && autoLid },set:keeper.setAutomaticLid)).disabled(!automatic)
+                        Text(!automatic ? L("运行期间自动检测 Codex 和已接入的 AI 任务。", "Detect Codex and connected AI tasks while LidBrew is running.") : !installed ? L("开启合盖守护需一次管理员授权。授权后默认开启，可随时在主界面关闭。", "Authorize once to enable closed-lid protection. You can turn it off in the main window.") : L("充电时默认保持唤醒。如需任务结束后睡眠，请在主界面关闭「随时在线」。", "By default your Mac stays awake on power. Turn off Stay online in the main window to allow sleep after tasks finish.")).font(.callout).foregroundStyle(.secondary)
                     }
                     Section(L("温度与通知", "Temperature & notifications")) {
                         #if arch(arm64)
@@ -118,7 +118,7 @@ struct Preferences: View {
                         Button(L("卸载 LidBrew…","Uninstall LidBrew…"),role:.destructive) { keeper.uninstall() }
                     }
                 }.formStyle(.grouped).scrollContentBackground(.hidden).tint(Brew.green)
-                .disabled(pending)
+                .disabled(keeper.configuringLid)
                 if !feedback.isEmpty { Text(feedback).font(.callout).foregroundStyle(.secondary) }
             } else if tab == 2 {
                 ClientSettings(keeper:keeper,monitor:keeper.monitor.desktop)
@@ -148,33 +148,39 @@ struct Preferences: View {
         }.padding(.vertical,15).frame(width:488,height:662)
         .background(BrewSurface())
         .environment(\.locale,AppLanguage.locale)
-        .onAppear {
-            if keeper.setupLid {
-                if installed { autoLid = true; keeper.setupLid = false }
+        .onChange(of:keeper.setupLid,initial:true) { _, requested in
+            if requested {
+                tab = 0
+                if installed { keeper.finishLidAuthorization(enabling:true,success:true,installed:true) }
                 else { confirming = true }
             }
         }
         .onChange(of:language) { _,_ in feedback = ""; keeper.refreshLanguage() }
         .alert(installed ? L("撤销一次授权？", "Revoke one-time authorization?") : L("允许此账户免重复授权？", "Allow future sessions without a password?"),isPresented:$confirming) {
-            Button(L("取消", "Cancel"),role:.cancel) { keeper.setupLid = false }
+            Button(L("取消", "Cancel"),role:.cancel) { keeper.setupLid = false; keeper.tick() }
             Button(installed ? L("撤销", "Revoke") : L("继续授权", "Continue")) {
-                guard keeper.process == nil else { feedback = L("请先结束当前运行", "Stop the current session first."); return }
-                pending = true
+                guard keeper.lidProcess == nil, !keeper.stopping, !keeper.configuringLid, !keeper.removing else {
+                    keeper.setupLid = false
+                    feedback = L("请先在主界面关闭合盖守护，再更改授权。","Turn off closed-lid protection before changing authorization.")
+                    return
+                }
+                keeper.configuringLid = true
+                keeper.panel?.refresh()
                 let enable = !installed
                 DispatchQueue.global().async {
                     let success = (try? Authorization.configure(enable)) != nil
                     DispatchQueue.main.async {
-                        installed = Authorization.installed
-                        if !installed { autoLid = false }
-                        if keeper.setupLid && success && installed { autoLid = true }
-                        keeper.setupLid = false
-                        pending = false
-                        feedback = success ? L("合盖权限已更新", "Lid permissions updated") : L("未完成授权，请检查系统权限", "Authorization failed. Check system permissions.")
+                        let returnToPanel = keeper.setupLid && success
+                        keeper.finishLidAuthorization(enabling:enable,success:success,installed:Authorization.installed)
+                        if returnToPanel && !keeper.quitting { keeper.presentPanel() }
+                        feedback = success ? (enable
+                            ? L("已授权。请等主界面显示「可以合盖了」再合盖。","Authorized. Wait for “Safe to close the lid” in the main window.")
+                            : L("已撤销合盖授权","Closed-lid access revoked")) : L("授权未更改，请检查系统权限", "Authorization unchanged. Check system permissions.")
                     }
                 }
             }
         } message: {
-            Text(installed ? L("移除专用程序和 sudoers 规则，关闭自动合盖。", "Remove the helper and sudoers rule and turn off automatic closed-lid use.") : L("需管理员确认。安装专用守护程序和当前账户的 sudoers 规则。此账户下的程序可免密调用该守护程序控制防睡眠，不授予通用管理员权限。可以在这里撤销。", "Requires administrator approval. Installs a helper and a sudoers rule for this account. Other apps under this account can run the helper without a password to control sleep. This does not grant general administrator access. Revoke it here at any time."))
+            Text(installed ? L("移除专用程序和 sudoers 规则，关闭自动合盖。", "Remove the helper and sudoers rule and turn off automatic closed-lid use.") : L("授权后默认开启合盖守护，可在主界面关闭。合盖时请保持通风，装包前先结束守护。\n\n将安装专用程序和当前账户的 sudoers 规则。此账户下的程序可免密调用它控制防睡眠，不授予通用管理员权限。可在这里撤销。", "Authorization turns on closed-lid protection. You can turn it off in the main window. Keep vents clear and stop before packing.\n\nA helper and a sudoers rule let apps under this account control sleep without a password. This grants no general administrator access. Revoke here at any time."))
         }
     }
 }

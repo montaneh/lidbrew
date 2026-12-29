@@ -38,7 +38,7 @@ With **Stay online** off, LidBrew waits **60 seconds** after the last tracked ta
 [Codex](https://montaneh.github.io/lidbrew-site/guides/codex/) · [Claude Code](https://montaneh.github.io/lidbrew-site/guides/claude-code/) · [Compatibility](https://montaneh.github.io/lidbrew-site/compatibility/) · [Sleep test](https://montaneh.github.io/lidbrew-site/tests/sleep/) · [Release notes](RELEASES.md)
 
 > [!IMPORTANT]
-> Keep your MacBook on a hard, well-ventilated surface. **Before packing it in a bag, click Stop and confirm that normal sleep settings have been restored.** LidBrew cannot detect a bag.
+> Keep your MacBook on a hard, well-ventilated surface. **Never pack it while it’s running.** Save your work, choose **… → Sleep Now**, and confirm your Mac is asleep before packing. LidBrew can’t detect a bag. Locking the screen or turning off the display leaves protection active.
 
 ## Install
 
@@ -77,7 +77,7 @@ The first build downloads Sparkle 2.11.1 and checks its SHA-256 hash. The script
 
 ## First run
 
-**Prefer to start LidBrew first?** Automatic mode is on by default. Keep the menu bar app running. Closed-lid use needs separate authorization and the automatic closed-lid toggle. Open **Settings & History → Apps** to choose sources.
+**Prefer to start LidBrew first?** Automatic mode is on by default. Keep the menu bar app running. Closed-lid use needs administrator approval. Open **Settings & History → Apps** to choose sources.
 
 - **Antigravity** — Connect, then restart the client. LidBrew registers [hooks](https://antigravity.google/docs/hooks/?tab=ide) in `~/.gemini/config/hooks.json` and stores only conversation IDs, event types and times. Disconnect before moving or uninstalling LidBrew.
 - **Grok Bot, Gemini and Doubao for Mac (experimental)** — Enable each app under Apps. No visible window or Accessibility access is needed. LidBrew matches Gemini diagnostic stream events, Doubao frontend session events and Grok Bot requests and text replies in its local message cache. Files can contain chat text. Only status, timestamps and identifiers are used for local matching. No chat text is saved or uploaded. Each app counts once.
@@ -110,7 +110,9 @@ Stopping protection does not cancel your AI tasks, but sleep can pause local wor
 
 To use manual mode only, disable **Keep awake automatically when AI tasks start** under **Settings & History**. Leave LidBrew running so it can detect active sessions and new tasks.
 
-Automatic mode initially protects your Mac with the lid open. If protection is already running, click **Stop** before setting up lid access. For closed-lid use, set up **One-time lid authorization** under **Permissions & connections**, then enable **Allow closed-lid use in automatic mode**.
+**Current source build** · Turn on **Keep awake with lid closed** in the main window. One-time authorization enables it by default. Automatic mode remembers your choice. In Automatic or Manual mode, you can switch it on or off with the lid open without resetting task tracking or the timer. Wait for **Safe to close the lid** before closing it. Switching it off keeps open-lid protection active.
+
+**2.5.0 download** · If protection is running, click **Stop** before setting up **One-time lid authorization** under **Permissions & connections**. Then enable **Allow closed-lid use in automatic mode**.
 
 Automatic mode uses the power preference for **Unlimited**. On launch, Unlimited defaults to adapter power only. Stopping manually prevents the same task from immediately restarting a session. Quitting LidBrew ends automatic monitoring.
 
@@ -128,6 +130,8 @@ Want to start a task from your phone later? Leave **Automatic → Stay online** 
 | Off | Off | Only for tasks, including on battery down to 20%. |
 
 **Power adapter only** resets to on each time you launch LidBrew. **Stop** or **Sleep Now** pauses standby. To resume, reconnect power or toggle **Stay online** off and on. Temperature, power and task safety checks still apply.
+
+**Will LidBrew wake me if an agent gets stuck?** No. In Automatic or Unlimited mode, if tasks are active but LidBrew detects no progress across them for 30 minutes, it releases protection so your Mac can sleep. Progress from another agent can mask a stalled task. Optional Mac notifications cover task endings. There’s no stall alarm or phone alert.
 
 Keep Codex running, connected to the internet and set up for remote access. LidBrew keeps an awake Mac available. It cannot wake a sleeping Mac remotely or restore a lost connection.
 

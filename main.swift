@@ -1,4 +1,5 @@
 import Cocoa
+import Combine
 import UserNotifications
 
 func run(_ path: String, _ args: [String]) throws -> Process {
@@ -40,7 +41,7 @@ enum CloseAction: String, CaseIterable {
     }
 }
 
-final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotificationCenterDelegate {
+final class Keeper: NSObject, ObservableObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotificationCenterDelegate {
     func userNotificationCenter(_ center:UNUserNotificationCenter, willPresent notification:UNNotification,
                                 withCompletionHandler done:@escaping (UNNotificationPresentationOptions)->Void) {
         done([.banner,.list])
@@ -103,7 +104,9 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
     }
 
     var welcome:NSWindow?
-    var setupLid = false
+    @Published var setupLid = false
+    @Published var configuringLid = false
+    @Published var lidInstalled = Authorization.installed
     var removing = false
     let updates = Updates()
     var panel: Panel?
@@ -200,6 +203,7 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
     var automaticBusy = false
     var seen = Set<String>()
     var auto: Bool { UserDefaults.standard.object(forKey:"automatic") as? Bool ?? true }
+    var autoLid: Bool { lidInstalled && UserDefaults.standard.bool(forKey:"autoLid") }
     var stayOnline: Bool { auto && (UserDefaults.standard.object(forKey:"stayOnline") as? Bool ?? true) }
     private(set) var onlineActive = false
     private(set) var onlinePaused = false
@@ -215,7 +219,7 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
         tick()
     }
     func setAutomaticPower(_ adapterOnly: Bool) {
-        guard auto, !stopping, !quitting, !removing, unlimitedAC != adapterOnly,
+        guard auto, !stopping, !quitting, !removing, !changingLid, !configuringLid, unlimitedAC != adapterOnly,
               process == nil || automaticSession else { return }
         if !adapterOnly, let problem = protection(requiresAC:false) {
             powerError(problem)
@@ -255,6 +259,15 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
 
     var stopItem = NSMenuItem()
     var process: Process?
+    // The open-lid worker lives for the whole session. Switching the optional
+    // lid helper never restarts task tracking, the idle grace period or the timer.
+    var launchLid = Authorization.launch
+    private(set) var lidProcess: Process?
+    private(set) var releasingLid = false
+    private var lidWasConfirmed = false
+    private var awaitingManualStart = false
+    private(set) var lidFailed = false
+    var changingLid: Bool { releasingLid || (lidProcess != nil && !lidWasConfirmed) }
     var marker: String?
     var duration = 0
     var deadline: Date?
@@ -282,11 +295,16 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
         tick()
     }
 
+    func registerDefaults() {
+        // A saved opt-out takes precedence, including after an upgrade.
+        UserDefaults.standard.register(defaults:["threshold":85,"automatic":true,"stayOnline":true,"autoLid":lidInstalled])
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         _ = NotificationCenter.default.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification,
                                               object: nil, queue: .main) { [weak self] _ in self?.tick() }
         UNUserNotificationCenter.current().delegate = self
-        UserDefaults.standard.register(defaults:["threshold":85,"automatic":true,"stayOnline":true])
+        registerDefaults()
         monitor.roots = [Claude.home.appendingPathComponent(".codex/sessions"),Claude.events]
         monitor.desktop.onRecord = { Journal.shared.add($0) }
         monitor.onRecord = { Journal.shared.add($0) }
@@ -312,8 +330,93 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
         introduce()
     }
 
+    func finishLidAuthorization(enabling: Bool, success: Bool, installed: Bool) {
+        lidInstalled = installed
+        configuringLid = false
+        setupLid = false
+        if !installed || (enabling && !success) {
+            UserDefaults.standard.set(false, forKey:"autoLid")
+        } else if enabling && success {
+            UserDefaults.standard.set(true, forKey:"autoLid")
+            if process != nil && lidProcess == nil { changeLid(true) }
+        }
+        tick()
+    }
+
+    func setAutomaticLid(_ enabled: Bool) {
+        guard !setupLid, !configuringLid, !quitting, !removing else { return }
+        if enabled && !lidInstalled {
+            setupLid = true
+            showSettings()
+            return
+        }
+        if process != nil && automaticSession && (enabled || lidProcess != nil) {
+            changeLid(enabled)
+        } else {
+            if automaticSession && !enabled { lidFailed = false }
+            UserDefaults.standard.set(enabled, forKey:"autoLid")
+            tick()
+        }
+    }
+
+    // The main switch always controls the active session, even if the user
+    // has selected a different mode for the next one.
+    func setSessionLid(_ enabled: Bool) {
+        if automaticSession { setAutomaticLid(enabled) }
+        else { changeLid(enabled) }
+    }
+
+    private func changeLid(_ enabled: Bool) {
+        guard let active = process, active.isRunning, !stopping, !quitting, !removing,
+              !changingLid, !configuringLid, !setupLid, enabled != (lidProcess != nil) else { return }
+        guard lidSensor() == false else {
+            powerError(L("请先开盖，再切换合盖守护。","Open the lid before changing closed-lid protection."))
+            return
+        }
+        if enabled {
+            if !lidInstalled {
+                guard !automaticSession,
+                      confirmLid(hours:duration / 3600, requireAC:requireAC, taskCount:tasks?.count ?? 0, switching:true)
+                else { return }
+            }
+            // The timer continues during a manual confirmation dialog.
+            guard process === active, active.isRunning, !stopping, !quitting,
+                  lidSensor() == false, (deadline ?? .distantPast) > Date() else { return }
+            if let problem = protection(requiresAC:requireAC) { tick(); powerError(problem); return }
+            guard readSleepDisabled() == false else {
+                powerError(L("无法确认系统允许睡眠，未开启合盖守护。","Could not verify sleep settings. Keep the lid open."))
+                return
+            }
+            attachLid(to:active)
+        } else {
+            if let marker, rmdir(marker) != 0 && errno != ENOENT {
+                powerError(L("关闭合盖守护失败，请点「结束唤醒」并检查睡眠设置。","Couldn’t turn off closed-lid protection. Choose Stop and check sleep settings."))
+                return
+            }
+            releasingLid = true
+            lidConfirmed = false
+            if automaticSession { UserDefaults.standard.set(false,forKey:"autoLid") }
+        }
+        tick()
+    }
+
+    private func attachLid(to active:Process) {
+        let token = UUID().uuidString
+        let path = "/private/tmp/LidBrew-" + token
+        lidFailed = false
+        do {
+            try FileManager.default.createDirectory(atPath:path,withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])
+            marker = path
+            lidProcess = try launchLid(token, active.processIdentifier, duration, requireAC, !lidInstalled)
+        } catch {
+            if marker != nil { _ = rmdir(path) }
+            marker = nil
+            lidFailed = true
+        }
+    }
+
     func start(hours: Int, lid: Bool, automatic:Bool = false, online:Bool = false) {
-        guard process == nil, !removing, welcome == nil else { return }
+        guard process == nil, !removing, !configuringLid, !setupLid, welcome == nil else { return }
         duration = hours * 3600
         if let problem = protection(requiresAC:requireAC) { message = L("未启动 · ", "Not started · ") + problem; tick(); return }
         let watch = (tracking || automatic) ? monitor : nil
@@ -334,19 +437,11 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
                     tick()
                     return
                 }
-                if automatic && !Authorization.installed { message = L("请先开启一次授权", "Set up one-time authorization first."); return }
+                if automatic && !lidInstalled { message = L("请先开启一次授权", "Set up one-time authorization first."); return }
                 guard automatic || confirmLid(hours:hours, requireAC:requireAC, taskCount:watch?.count ?? 0) else { return }
                 if let problem = protection(requiresAC:requireAC) { message = L("未启动 · ", "Not started · ") + problem; tick(); return }
-                let token = UUID().uuidString
-                let path = "/private/tmp/LidBrew-" + token
-                try FileManager.default.createDirectory(atPath:path,withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])
-                marker = path
-                if Authorization.installed {
-                    process = try Authorization.launch(token,seconds:seconds,ac:requireAC)
-                } else {
-                    process = try Authorization.admin("/bin/bash -c " + Authorization.quote(guardScript) + " guard \(path) \(getpid()) \(seconds) \(requireAC ? 1 : 0)")
-                }
-            } else if unlimited {
+            }
+            if unlimited {
                 let path = "/private/tmp/LidBrew-" + UUID().uuidString
                 try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: false)
                 openMarker = path
@@ -359,13 +454,20 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
             automaticSession = automatic
             onlineActive = online
             tasks = watch
+            awaitingManualStart = lid && !automatic
+            if lid, let process { attachLid(to:process) }
         } catch { cleanup(); message = L("启动失败 · ", "Couldn’t start · ") + error.localizedDescription }
         tick()
     }
 
     func cleanup() {
         lidConfirmed = false
-        if let path = marker ?? openMarker { _ = rmdir(path) }
+        for path in [marker,openMarker].compactMap({$0}) { _ = rmdir(path) }
+        lidProcess = nil
+        releasingLid = false
+        lidWasConfirmed = false
+        awaitingManualStart = false
+        lidFailed = false
         automaticSession = false
         onlineActive = false
         changingPower = false
@@ -389,7 +491,8 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
 
     func releaseWake() {
         stopping = true
-        if let path = marker ?? openMarker { _ = rmdir(path) }
+        if let marker { _ = rmdir(marker) }
+        if let openMarker { _ = rmdir(openMarker) }
         else if process?.isRunning == true { process?.terminate() }
         tick()
     }
@@ -406,7 +509,7 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
             let name = key.lowercased()
             return name.contains("tdie") || name.contains("cpu") || name.contains("gpu") || name.contains("soc")
         }.values.max()
-        if process == nil && !removing && !setupLid && (auto || tracking) && !automaticBusy && !quitting && panel?.model.scanning != true && NSApp.modalWindow == nil {
+        if process == nil && !removing && !setupLid && !configuringLid && (auto || tracking) && !automaticBusy && !quitting && panel?.model.scanning != true && NSApp.modalWindow == nil {
             do {
                 _ = try monitor.finished(at:Date())
                 detected = monitor.count
@@ -420,8 +523,7 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
                     seen = current
                     automaticBusy = true
                     defer { automaticBusy = false }
-                    let lid = UserDefaults.standard.bool(forKey:"autoLid") && (!online || Authorization.installed)
-                    start(hours:0,lid:lid,automatic:true,online:online)
+                    start(hours:0,lid:autoLid,automatic:true,online:online)
                     if online && process == nil { pauseOnline() }
                     return
                 } else {
@@ -430,7 +532,14 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
                 }
             } catch { detected = nil; message = L("无法读取 AI 任务，请检查跟踪设置", "Cannot read AI tasks. Check tracking settings.") }
         }
-        if let p = process, !p.isRunning {
+        // Wait for the helper's restore trap before sleep, quit, power re-arm
+        // or another lease. The open worker can exit first (including timeout).
+        if process?.isRunning == false && lidProcess?.isRunning == true && !stopping {
+            pauseOnline()
+            releaseWake()
+            return
+        }
+        if let p = process, !p.isRunning, lidProcess?.isRunning != true {
             if onlineActive && !stopping { pauseOnline() }
             let warning = marker != nil && readSleepDisabled() != false
             if marker != nil { sleepNeedsCheck = warning }
@@ -439,7 +548,10 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
                 message = L("守护已中断，请检查供电和睡眠设置", "Protection interrupted. Check power and sleep settings.")
             }
             if !warning, let reason { message = L("已结束 · ", "Stopped · ") + reason }
-            let completed = completionPending && !online && !quitting && p.terminationStatus == 0 && !warning && deadline != nil
+            let endedNormally = p.terminationStatus == 0 || (!unlimited && stopping
+                && p.terminationReason == .uncaughtSignal && p.terminationStatus == SIGTERM)
+            let completed = completionPending && !online && !quitting && endedNormally
+                && (lidProcess?.terminationStatus ?? 0) == 0 && !warning && deadline != nil
             completionPending = false
             let requested = manualSleepUntil
             let rearm = changingPower && !warning && !quitting
@@ -471,11 +583,36 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
             if quitting { NSApp.reply(toApplicationShouldTerminate: true); return }
         }
         if process != nil {
+            if !stopping, let worker = lidProcess, !worker.isRunning {
+                // Cancelled approval or failed startup must not remove open-lid
+                // protection. An unexpected exit after activation is a safety stop.
+                if readSleepDisabled() != false || (lidWasConfirmed && !releasingLid) {
+                    reason = L("合盖守护意外中断", "Closed-lid protection interrupted")
+                    pauseOnline()
+                    releaseWake()
+                    return
+                }
+                lidFailed = !releasingLid
+                if let marker { _ = rmdir(marker) }
+                marker = nil
+                lidProcess = nil
+                releasingLid = false
+                lidWasConfirmed = false
+                lidConfirmed = false
+            }
+            // Canceling an initial manual start must not silently start an
+            // unlimited open session. Only a live switch has a session to keep.
+            if !stopping && awaitingManualStart && lidFailed {
+                reason = L("合盖授权未完成","Closed-lid approval was not completed")
+                releaseWake()
+                return
+            }
             if !stopping {
                 completionPending = false
                 let wasOnline = onlineActive
                 onlineActive = automaticSession && online
                 reason = protection(requiresAC:requireAC)
+                if !unlimited, let deadline, Date() >= deadline { reason = L("已到时间上限","Time limit reached") }
                 if reason == nil, let watch = tasks {
                     do {
                         let now = Date()
@@ -501,8 +638,10 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
                         else { fallback = true }
                     }
                 }
-                if reason == nil, unlimited, let path = marker ?? openMarker, utimes(path,nil) != 0 {
-                    reason = L("无法更新安全监测状态", "Couldn’t update the safety monitor")
+                if reason == nil, unlimited {
+                    for path in [openMarker, releasingLid ? nil : marker].compactMap({$0}) where utimes(path,nil) != 0 {
+                        reason = L("无法更新安全监测状态", "Couldn’t update the safety monitor")
+                    }
                 }
                 if let tasks { seen = tasks.identities }
                 if reason != nil {
@@ -512,9 +651,17 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
                 }
             }
             // A deadline records when protection started, not whether it still holds.
-            lidConfirmed = !stopping && marker != nil && process?.isRunning == true && readSleepDisabled() == true
+            lidConfirmed = !stopping && !releasingLid && marker != nil && process?.isRunning == true
+                && lidProcess?.isRunning == true && readSleepDisabled() == true
+            if lidConfirmed && !lidWasConfirmed {
+                lidWasConfirmed = true
+                awaitingManualStart = false
+                if automaticSession { UserDefaults.standard.set(true,forKey:"autoLid") }
+            }
             if changingPower { message = L("正在切换供电设置，请保持开盖…", "Changing power settings. Keep the lid open…") }
             else if stopping { message = L("正在结束，请完成或取消授权…", "Stopping · Approve or cancel the pending prompt") }
+            else if releasingLid { message = L("正在关闭合盖守护，请保持开盖…","Turning off closed-lid protection. Keep the lid open…") }
+            else if lidFailed { message = L("合盖守护未开启，仅开盖运行","Closed-lid protection failed. Keep the lid open.") }
             else if marker != nil && !lidConfirmed { message = L("等待授权或系统确认 · 请勿合盖", "Waiting for approval · Keep the lid open") }
             else if onlineActive {
                 deadline = .distantFuture
@@ -542,7 +689,7 @@ final class Keeper: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNot
         stopItem.isEnabled = active && !stopping
         stopItem.isHidden = !active
         panel?.refresh()
-        let advice = panel?.model.guidance(automatic:auto,autoLid:UserDefaults.standard.bool(forKey:"autoLid"))
+        let advice = panel?.model.guidance(automatic:auto,autoLid:autoLid)
         status.title = advice?.state.title ?? message
         status.toolTip = message
         item.button?.title = temperature.map { " " + String(Int($0.rounded())) + "°" } ?? ""

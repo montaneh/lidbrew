@@ -47,13 +47,20 @@ enum Authorization {
         p.waitUntilExit()
         guard p.terminationStatus == 0, installed == enable else { throw CocoaError(.userCancelled) }
     }
-    static func launch(_ token:String,seconds:Int,ac:Bool) throws -> Process {
+    // The open-lid lease owns the original timeout. The elevated helper must
+    // also exit if that lease ends, including during a mid-session switch.
+    static func launch(_ token:String,owner:pid_t,seconds:Int,ac:Bool,oneShot:Bool) throws -> Process {
+        if oneShot {
+            let path = "/private/tmp/LidBrew-" + token
+            return try admin("/bin/bash -c " + quote(guardScript) + " guard \(path) \(owner) \(seconds) \(ac ? 1 : 0)")
+        }
+        guard installed else { throw CocoaError(.fileNoSuchFile) }
         let p = Process(), pipe = Pipe()
         p.executableURL = URL(fileURLWithPath:"/usr/bin/sudo")
         p.arguments = ["-n","--",helper]
         p.standardInput = pipe
         try p.run()
-        try pipe.fileHandleForWriting.write(contentsOf:Data("\(token) \(getpid()) \(seconds) \(ac ? 1 : 0)\n".utf8))
+        try pipe.fileHandleForWriting.write(contentsOf:Data("\(token) \(owner) \(seconds) \(ac ? 1 : 0)\n".utf8))
         try pipe.fileHandleForWriting.close()
         return p
     }

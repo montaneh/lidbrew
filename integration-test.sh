@@ -3,13 +3,19 @@
 set -eu
 cd "$(dirname "$0")"
 mkdir -p build/integration
-sed '/^if CommandLine.arguments/,$d' main.swift > build/integration/main.swift
+sed -e '/^if CommandLine.arguments/,$d' -e 's/var launchLid = Authorization.launch/var launchLid = fakeLid/' \
+    -e 's/confirmLid(/simulateConfirmation(/g' main.swift > build/integration/main.swift
+if grep -q 'Authorization.launch' build/integration/main.swift; then exit 1; fi
 cat >> build/integration/main.swift <<'SWIFT'
 let app = NSApplication.shared
+func simulateConfirmation(hours:Int,requireAC:Bool,taskCount:Int,switching:Bool = false) -> Bool { true }
 let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
 try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:true)
 defer { try? FileManager.default.removeItem(at:dir) }
 let keeper = Keeper()
+// Tests must never use the installed helper, even on a pre-authorized Mac.
+UserDefaults.standard.set(false,forKey:"autoLid")
+defer { UserDefaults.standard.removeObject(forKey:"autoLid") }
 UserDefaults.standard.removeObject(forKey:"stayOnline")
 precondition(keeper.auto && keeper.stayOnline)
 defer { UserDefaults.standard.removeObject(forKey:"stayOnline") }
@@ -325,15 +331,141 @@ online.setStayOnline(false)
 UserDefaults.standard.removeObject(forKey:"automatic")
 print("Stay online: AC and battery standby, power switch, 21/20% cutoff, task handoff, countdown, stop, sleep, thermal, battery and manual override passed")
 
+// Use an independent child that only watches the lease directory. No sudo,
+// AppleScript or system sleep settings are used in these transitions.
+func fakeLid(_ token:String,_ owner:pid_t,_ seconds:Int,_ ac:Bool,_ oneShot:Bool) throws -> Process {
+    precondition(!oneShot)
+    return try run("/bin/bash",["-c",
+        #"while [ -d "$1" ] && kill -0 "$2" 2>/dev/null && [ "$SECONDS" -lt 60 ]; do /bin/sleep 0.05; done"#,
+        "mock","/private/tmp/LidBrew-"+token,String(owner)])
+}
+func finishWorkers(_ k:Keeper) {
+    k.process?.waitUntilExit()
+    k.lidProcess?.waitUntilExit()
+    k.tick()
+    precondition(k.process == nil && k.lidProcess == nil)
+}
+let live = Keeper()
+live.lidInstalled = false
+live.monitor.roots = [dir]
+live.unlimitedAC = false
+live.lidSensor = { false }
+live.readPower = { battery }
+live.readThermalState = { .nominal }
+live.readSleepDisabled = { false }
+live.launchLid = fakeLid
+live.powerError = { _ in powerErrors += 1 }
+live.requestSleep = { calls += 1; return true }
+UserDefaults.standard.removeObject(forKey:"autoLid")
+live.registerDefaults()
+precondition(!live.autoLid)
+live.lidInstalled = true
+live.registerDefaults()
+precondition(live.autoLid)
+live.setAutomaticLid(false)
+live.registerDefaults()
+precondition(!live.autoLid)
+live.lidInstalled = false
+try emit("UserPromptSubmit")
+live.tick()
+let original = live.process
+let progress = live.monitor.lastProgress
+precondition(original?.isRunning == true && live.tasks?.count == 1 && live.lidProcess == nil)
+live.finishLidAuthorization(enabling:true,success:false,installed:false)
+precondition(!live.autoLid && live.lidProcess == nil && live.process === original)
+live.finishLidAuthorization(enabling:true,success:true,installed:true)
+precondition(live.autoLid && live.changingLid && !live.lidConfirmed && live.process === original)
+display.refresh(live)
+precondition(state(true) == .wait)
+live.readSleepDisabled = { true }
+live.tick()
+display.refresh(live)
+precondition(live.lidConfirmed && state(true) == .ready && !live.changingLid)
+for value:Bool? in [true,nil] {
+    live.lidSensor = { value }
+    let errors = powerErrors
+    live.setSessionLid(false)
+    precondition(live.lidConfirmed && live.autoLid && powerErrors == errors + 1)
+}
+live.lidSensor = { false }
+live.readSleepDisabled = { false }
+live.setSessionLid(false)
+precondition(!live.lidConfirmed && !live.autoLid)
+live.lidProcess?.waitUntilExit()
+live.tick()
+precondition(live.process === original && live.marker == nil && live.tasks?.count == 1)
+precondition(live.monitor.lastProgress == progress)
+live.launchLid = { _,_,_,_,_ in throw CocoaError(.userCancelled) }
+live.setAutomaticLid(true)
+precondition(live.process === original && live.lidFailed && !live.autoLid && live.marker == nil)
+live.launchLid = { _,_,_,_,_ in try run("/usr/bin/false",[]) }
+live.setSessionLid(true)
+live.lidProcess?.waitUntilExit()
+live.tick()
+precondition(live.process === original && live.lidFailed && !live.lidConfirmed && live.marker == nil)
+live.launchLid = fakeLid
+try emit("Stop")
+live.tick()
+let grace = live.monitor.idleSince
+live.setSessionLid(true)
+live.readSleepDisabled = { true }
+live.tick()
+precondition(live.process === original && live.autoLid && live.lidConfirmed && grace != nil && live.monitor.idleSince == grace)
+live.lidSensor = { true }
+live.monitor.idleSince = Date().addingTimeInterval(-62)
+live.tick()
+live.readSleepDisabled = { false }
+finishWorkers(live)
+precondition(calls == 6)
+live.finishLidAuthorization(enabling:false,success:true,installed:false)
+precondition(!live.autoLid && !UserDefaults.standard.bool(forKey:"autoLid"))
+live.lidSensor = { false }
+live.finishLidAuthorization(enabling:true,success:true,installed:true)
+live.setStayOnline(true)
+precondition(live.onlineActive && live.lidProcess?.isRunning == true && !live.lidConfirmed)
+live.readSleepDisabled = { true }
+live.tick()
+precondition(live.lidConfirmed)
+live.readSleepDisabled = { false }
+live.setSessionLid(false)
+live.lidProcess?.waitUntilExit()
+live.tick()
+precondition(!live.autoLid && live.onlineActive && live.lidProcess == nil)
+live.stop()
+finishWorkers(live)
+live.setStayOnline(false)
+print("One-time grants, opt-out, revocation, live task continuity, failure, countdown and lid checks passed")
+
+let declined = Keeper()
+declined.lidInstalled = false
+declined.tracking = false
+declined.readSleepDisabled = { false }
+declined.readPower = { adapter }
+declined.launchLid = { _,_,_,_,oneShot in
+    precondition(oneShot)
+    return try run("/usr/bin/false",[])
+}
+declined.start(hours:0,lid:true)
+declined.lidProcess?.waitUntilExit()
+declined.tick()
+precondition(declined.stopping || declined.process == nil)
+finishWorkers(declined)
+print("Canceled initial manual approval leaves no open-lid worker running")
+
 // Simulate the helper and changes in pmset while retaining the original deadline.
 let simulated = Keeper()
 simulated.monitor.roots = [dir]
 simulated.unlimitedAC = false
-let worker = try run("/bin/sleep",["60"])
-defer { if worker.isRunning { worker.terminate() } }
-simulated.process = worker
-simulated.marker = dir.appendingPathComponent("lease").path
-try FileManager.default.createDirectory(atPath:simulated.marker!,withIntermediateDirectories:false)
+simulated.lidSensor = { false }
+simulated.readPower = { adapter }
+simulated.readSleepDisabled = { false }
+simulated.tracking = false
+simulated.lidInstalled = true
+simulated.launchLid = fakeLid
+simulated.start(hours:1,lid:false)
+let worker = simulated.process
+let end = simulated.deadline
+simulated.setSessionLid(true)
 func sample(_ disabled:Bool?) -> LidState {
     simulated.readSleepDisabled = { disabled }
     simulated.tick()
@@ -355,8 +487,52 @@ precondition(state() == .wait)
 display.fallback = false
 display.end = display.now
 precondition(state() == .wait)
-simulated.stopping = true
-precondition(sample(true) == .wait)
+simulated.readSleepDisabled = { false }
+simulated.setSessionLid(false)
+simulated.lidProcess?.waitUntilExit()
+precondition(sample(false) == .wait && simulated.process === worker && end == simulated.deadline)
+simulated.setSessionLid(true)
+precondition(sample(true) == .ready && end == simulated.deadline)
+simulated.deadline = Date().addingTimeInterval(-1)
+simulated.readSleepDisabled = { false }
+simulated.tick()
+finishWorkers(simulated)
+for cutoff in ["battery", "thermal", "stalled", "stop", "sleep", "interrupted"] {
+    live.lidSensor = { false }
+    live.readSleepDisabled = { false }
+    live.readPower = { battery }
+    live.readThermalState = { .nominal }
+    live.lidInstalled = true
+    live.setAutomaticLid(false)
+    live.setStayOnline(true)
+    precondition(live.onlineActive && live.lidProcess == nil)
+    live.setSessionLid(true)
+    live.readSleepDisabled = { true }
+    live.tick()
+    precondition(live.lidConfirmed && live.onlineActive)
+    let sleeps = calls
+    switch cutoff {
+    case "battery": live.readPower = { Power(ac:false,percent:20) }
+    case "thermal": live.readThermalState = { .serious }
+    case "stalled":
+        try emit("UserPromptSubmit")
+        live.tick()
+        live.monitor.lastProgress = Date().addingTimeInterval(-1801)
+    case "stop": live.stop()
+    case "sleep": live.sleepNow()
+    default:
+        live.lidProcess?.terminate()
+        live.lidProcess?.waitUntilExit()
+    }
+    live.readSleepDisabled = { false }
+    live.tick()
+    precondition(live.stopping || live.process == nil)
+    finishWorkers(live)
+    precondition(calls == sleeps + (cutoff == "sleep" ? 1 : 0) && live.onlinePaused)
+    if cutoff == "stalled" { try emit("Stop") }
+    live.setStayOnline(false)
+}
+print("Live manual time limit, standby, battery, heat, stalled tasks, stop, sleep and helper exit passed")
 print("Ready, wait, idle, countdown and lost lid protection checks passed")
 let tmp = dir.appendingPathComponent("cleanup")
 try FileManager.default.createDirectory(at:tmp,withIntermediateDirectories:true)
@@ -386,6 +562,6 @@ print("Auto-start, open/closed finish, manual stop and helper syntax passed")
 SWIFT
 # Keep the unprivileged open-lid helper on simulated AC, regardless of host power.
 # test.sh covers physical-source checks separately with its own pmset mock.
-sed 's|/usr/bin/pmset|/bin/echo AC Power|g' build/Guard.swift > build/integration/Guard.swift
+sed 's|/usr/bin/pmset|/bin/echo AC Power|g; s|/bin/sleep 3|/bin/sleep 0.2|g' build/Guard.swift > build/integration/Guard.swift
 swiftc -target "$(uname -m)-apple-macosx14.0" -F build/deps -framework Sparkle -Xlinker -rpath -Xlinker "$PWD/build/deps" Lifecycle.swift Panel.swift Confirmation.swift Protection.swift Clients.swift Temperature.swift Integration.swift Authorization.swift Settings.swift build/integration/main.swift build/integration/Guard.swift -o build/integration/flow
-build/integration/flow -autoLid NO -threshold 95
+build/integration/flow -threshold 95
