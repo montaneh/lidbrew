@@ -1,6 +1,40 @@
 # LidBrew for Mac
 
-[English](#251--build-21) · [简体中文](#251-构建-21)
+[English](#252--build-22) · [简体中文](#252-构建-22)
+
+## 2.5.2 · Build 22
+
+December 29, 2026 · macOS 14 or later · Apple silicon and Intel
+
+[Universal DMG](https://lidbrew-downloads.sedanhmt.workers.dev/github/en/LidBrew-2.5.2-universal.dmg) · [Alternative download](https://montaneh.github.io/lidbrew-site/LidBrew-2.5.2-universal.dmg)
+
+- **See which apps are working.** The main window and menu bar show the count for each app. You can tell two Codex tasks apart from one Codex task and one Grok Bot request.
+- When an app finishes its last task while another app is still working, its name stays visible for 15 seconds with a “just ended” note. This does not add a task or extend protection.
+- On 2.4.1 or later, use the menu bar coffee cup and choose **Check for Updates…**. If installation is waiting, finish your tasks, open the lid and click **Stop**.
+
+## 2.5.2 构建 22
+
+2026 年 12 月 29 日 · macOS 14 及以上 · Apple 芯片及 Intel
+
+[通用版 DMG](https://lidbrew-downloads.sedanhmt.workers.dev/github/zh/LidBrew-2.5.2-universal.dmg) · [备用下载](https://montaneh.github.io/lidbrew-site/LidBrew-2.5.2-universal.dmg)
+
+- **一眼看清任务来自哪里。** 主界面和菜单栏按客户端显示数量，能区分「Codex ×2」和「Codex ×1 · Grok Bot ×1」。
+- 如果还有其他客户端在运行，已结束的客户端会显示 15 秒「刚结束」提示。提示不计入任务数，也不会延长守护。
+- 2.4.1 及以上版本可点击菜单栏咖啡杯，选择「检查更新…」。若安装正在等待，请在任务完成后开盖，点「结束唤醒」。
+
+**SHA-256** · `LidBrew-2.5.2-universal.dmg`
+
+```text
+09d358581125f2b7c61d76f047772372e79c14636da745642eb790c5874c8e54
+```
+
+[Build source / 构建源码](https://github.com/montaneh/lidbrew/commit/86f589daa210f8916851fa52bb713913d3d7ab83) · [Sparkle feed / 更新源](https://montaneh.github.io/lidbrew-site/appcast.xml)
+
+This preview is locally signed and has no Apple notarization. Sparkle verifies the feed and download signatures.
+
+预览版采用本地签名，未经 Apple 公证。Sparkle 会验证更新源和安装包的签名。
+
+---
 
 ## 2.5.1 · Build 21
 

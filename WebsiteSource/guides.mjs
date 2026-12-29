@@ -97,7 +97,7 @@ export function guides(zh) {
       teaser:t('Compare six clients, required permissions and limits.','对照六款客户端的识别方式与限制。'),
       intro:t('Codex works directly. Claude Code and Antigravity need local hooks. Gemini, Doubao and Grok Bot for Mac are experimental. Confirm detection before closing the lid.','Codex 可直接识别。Claude Code 和 Antigravity 需要连接。Gemini、豆包与 Grok Bot 的 Mac 桌面版仍在实验中，合盖前请确认实际识别结果。'),
       sections:[
-        [t('What LidBrew reads','各客户端的识别方式'),t('This is a review of LidBrew 2.5.1 detection logic. Individual client versions and power conditions have not all been tested on hardware.','下表按 LidBrew 2.5.1 的识别逻辑整理。各客户端版本与供电条件尚未逐项完成真机验证。')+table(zh?[
+        [t('What LidBrew reads','各客户端的识别方式'),t('This is a review of LidBrew 2.5.2 detection logic. Individual client versions and power conditions have not all been tested on hardware.','下表按 LidBrew 2.5.2 的识别逻辑整理。各客户端版本与供电条件尚未逐项完成真机验证。')+table(zh?[
           ['客户端','如何开启','本机信号'],['Codex','直接识别','本地会话的开始、完成与中止事件。'],['Claude Code','连接后重启','指令提交、工具调用与停止事件。'],['Antigravity','连接后重启','本地钩子记录的会话事件。'],['Gemini','实验性，单独开启','诊断日志中的请求和响应结束事件。'],['豆包','实验性，单独开启','前端日志中同一会话的开始和结束。'],['Grok Bot','实验性，单独开启','本地消息缓存中的请求和对应文字回复。']
         ]:[
           ['Client','Setup','Local signal'],['Codex','Direct','Session start, completion and interruption.'],['Claude Code','Connect, restart','Prompt, tool and stop events.'],['Antigravity','Connect, restart','Session events via local hooks.'],['Gemini','Experimental · opt in','Request and stream-end events in diagnostics.'],['Doubao','Experimental · opt in','Start and end events matched by session in frontend logs.'],['Grok Bot','Experimental · opt in','Requests matched to text replies in the local message cache.']

@@ -9,7 +9,7 @@
 <h3 align="center">Your agents need coffee. You need sleep.</h3>
 
 <p align="center">
-  <a href="https://montaneh.github.io/lidbrew-site/">Website</a> · <a href="https://lidbrew-downloads.sedanhmt.workers.dev/github/en/LidBrew-2.5.1-universal.dmg">Download DMG · 2.5.1</a> · <a href="#build-from-source">Build from source</a> · <a href="#first-run">First run</a> · <a href="#faq">FAQ</a>
+  <a href="https://montaneh.github.io/lidbrew-site/">Website</a> · <a href="https://lidbrew-downloads.sedanhmt.workers.dev/github/en/LidBrew-2.5.2-universal.dmg">Download DMG · 2.5.2</a> · <a href="#build-from-source">Build from source</a> · <a href="#first-run">First run</a> · <a href="#faq">FAQ</a>
 </p>
 
 **My agents are still up. So am I.**
@@ -48,7 +48,7 @@ With **Stay online** off, LidBrew waits **60 seconds** after the last tracked ta
 
 ### Download the DMG
 
-1. [Download LidBrew 2.5.1 for Mac](https://lidbrew-downloads.sedanhmt.workers.dev/github/en/LidBrew-2.5.1-universal.dmg) ([alternative download](https://montaneh.github.io/lidbrew-site/LidBrew-2.5.1-universal.dmg) · [SHA-256](https://montaneh.github.io/lidbrew-site/SHA256.txt)).
+1. [Download LidBrew 2.5.2 for Mac](https://lidbrew-downloads.sedanhmt.workers.dev/github/en/LidBrew-2.5.2-universal.dmg) ([alternative download](https://montaneh.github.io/lidbrew-site/LidBrew-2.5.2-universal.dmg) · [SHA-256](https://montaneh.github.io/lidbrew-site/SHA256.txt)).
 2. Open the DMG, drag LidBrew to Applications, then launch it from there.
 
 No Terminal or developer tools required. This build is locally signed and not notarized by Apple. macOS may block it.
