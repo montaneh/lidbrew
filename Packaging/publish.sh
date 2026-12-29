@@ -11,7 +11,7 @@ dir=$(mktemp -d "$PWD/build/public.XXXXXXXX")
 trap 'rm -rf "$dir"' EXIT
 node WebsiteSource/build.mjs --manifest > "$dir/manifest"
 node WebsiteSource/check.mjs
-version=$(sed -n 's/.*CFBundleShortVersionString<\/key><string>\([0-9.]*\)<\/string>.*/\1/p' build.sh)
+version=$(node WebsiteSource/build.mjs --version)
 name="LidBrew-$version-universal.dmg"
 check_download() {
   grep -Fq "https://montaneh.github.io/lidbrew-site/$name" "$1/appcast.xml"
@@ -19,6 +19,7 @@ check_download() {
   (cd "$1" && test "$(shasum -a 256 "$name")" = "$(cat SHA256.txt)")
 }
 if [ "$mode" = --release ]; then
+  grep -Fq "<key>CFBundleShortVersionString</key><string>$version</string>" build.sh
   test "$version" = "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' build/LidBrew.app/Contents/Info.plist)"
   check_download website
   build/deps/bin/sign_update --account lidbrew-montaneh --verify website/appcast.xml

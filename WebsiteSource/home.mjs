@@ -71,7 +71,7 @@ questions:[[
 ['Which AI clients can I use?','Codex works directly with local sessions. Connect Claude Code or Antigravity in Settings, then restart the client. Gemini, Doubao and Grok Bot desktop tracking is experimental. Enable each in Apps. Each desktop client counts as one activity.'],
 ['Do I need to keep a chat window open?','LidBrew tracks local events and caches, even when the display is off. Keep the app and your AI clients running. Client updates, missing logs and delayed cache writes can affect detection. Verify your tasks before closing the lid.'],
 ['How do I know the work is done?','Enable task notifications to get an alert when a tracked task ends. Open Settings & History for start times, durations and outcomes. Check the AI client for the actual result.'],
-['What happens to my chats?','Tracking runs on your Mac. Some local logs and caches contain conversation text. LidBrew uses task status, identifiers and timestamps for matching, without saving or uploading chat text. History shows the last 100 tasks.'],
+['What data does LidBrew keep?','Task tracking runs on your Mac. LidBrew uses status, identifiers and timestamps from local logs and caches without storing or uploading chat text. History shows the last 100 tasks. The download counter stores daily totals by version, source and language, with no visitor IDs.'],
 ['What if a task gets stuck?','With tracking enabled, Unlimited mode stops protection after 30 minutes without detected progress. For a firm cutoff, use a timer. Tracked sessions may end early when all tasks finish.'],
 ['Can I put my MacBook in a bag?','Never pack a running MacBook. Keep it on a hard, ventilated surface. LidBrew cannot detect a bag. Stop protection and confirm normal sleep settings are restored before packing.'],
 ['Why does closed-lid mode need permission?','Keeping a closed MacBook awake temporarily changes system sleep settings. You can approve a manual session or set up one-time authorization for automatic use. Open-lid mode needs no administrator approval.']
@@ -84,7 +84,7 @@ questions:[[
 ['支持哪些 AI 客户端？','Codex 本地任务可直接识别。Claude Code 和 Antigravity 需在设置中连接后重启客户端。Gemini、豆包、Grok Bot 桌面版为实验性支持，需在「客户端」分别开启，每个应用最多计为一项。'],
 ['熄屏之后还能跟踪吗？','LidBrew 读取本地事件和缓存，不依赖聊天窗口一直可见。请保持应用和客户端运行。版本更新、日志缺失或缓存写入延迟可能影响检测，合盖前请确认任务已识别。'],
 ['怎么知道任务结束了？','开启「任务结束通知」即可接收提醒。在「设置与任务历史」查看开始时间、耗时和结束状态。具体执行结果请在 AI 客户端中确认。'],
-['我的对话内容会被保存吗？','任务跟踪在 Mac 本地进行。部分日志和缓存可能包含对话正文，LidBrew 只用状态、标识和时间匹配任务，不保存或上传正文。任务历史保留最近 100 条记录。'],
+['LidBrew 会记录哪些信息？','任务跟踪在 Mac 本地进行。LidBrew 从日志和缓存中匹配任务状态、标识和时间，不保存或上传对话正文。任务历史保留最近 100 条。下载统计仅按日期、版本、来源和语言汇总，不存储访客标识。'],
 ['如果 AI 卡住了怎么办？','开启任务跟踪时，不限时模式下连续 30 分钟未检测到进展，守护将停止。需要明确的截止时间时可以选择定时模式，任务提前完成时也能提前结束守护。'],
 ['可以直接把电脑放进背包吗？','请勿将运行中的 MacBook 放进包里。使用时让电脑放在坚硬、通风的表面。LidBrew 无法识别背包，装包前请结束守护并确认系统睡眠设置已恢复。'],
 ['为什么合盖需要管理员权限？','合盖后保持唤醒需要临时更改系统睡眠设置。手动守护可单次授权，自动合盖需在设置中完成一次授权。仅开盖守护无需管理员权限。']

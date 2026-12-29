@@ -9,7 +9,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const read = path => readFileSync(join(here, path), 'utf8');
 const base = 'https://montaneh.github.io/lidbrew-site/';
 const repo = 'https://github.com/montaneh/lidbrew';
-const version = read('../build.sh').match(/CFBundleShortVersionString<\/key><string>([\d.]+)</)[1];
+// A newer source build must not advertise a DMG that has not shipped yet.
+const version = read('../RELEASES.md').match(/^## (\d+\.\d+\.\d+) · Build \d+/m)[1];
+if (process.argv.includes('--version')) { console.log(version); process.exit(0); }
 const dmgFile = 'LidBrew-'+version+'-universal.dmg';
 const files = ['site.css','site.js','mark.png','dawn.webp','dawn-small.webp','before-after.webp','overnight.webp','share-en.png','share-zh.png'];
 const urls = [];
@@ -40,6 +42,8 @@ const icon = key => '<svg aria-hidden="true"><use href="#'+key+'"/></svg>';
 function render(zh, guide, articles){
   const t = (en,cn) => zh ? cn : en;
   const lang = t('en','zh-CN');
+  const downloadURL = 'https://lidbrew-downloads.sedanhmt.workers.dev/site/'+t('en','zh')+'/'+dmgFile;
+  const contact = 'https://montaneh.github.io/?lang='+t('en','zh')+'#connect';
   const route = guide?.path ?? '';
   const dir = t('','zh/')+route;
   const root = '../'.repeat(route.split('/').length-1) || './';
@@ -58,12 +62,13 @@ function render(zh, guide, articles){
     {'@type':'WebPage','@id':url+'#page',url,name:title,description,inLanguage:lang,about:{'@id':base+'#app'}},
     {'@type':'SoftwareApplication','@id':base+'#app',name:'LidBrew',url:base,description:appDescription,
      operatingSystem:'macOS 14+',applicationCategory:'UtilitiesApplication',softwareVersion:version,
-     downloadUrl:base+dmgFile,image:base+'mark.png',subjectOf:{'@id':repo+'#source'}},
+     downloadUrl:base+dmgFile,image:base+'mark.png',subjectOf:{'@id':repo+'#source'},
+     author:{'@type':'Person',name:'Montane',url:'https://montaneh.github.io/'}},
     {'@type':'SoftwareSourceCode','@id':repo+'#source',name:'LidBrew',codeRepository:repo,programmingLanguage:'Swift'}
   ]};
   const vars = {
     ...Object.fromEntries(Object.entries(home(version)).map(([k,v]) => [k,v[+zh]])),
-    repo,root,assets,dmgFile,other,otherLang:t('zh-CN','en'),switch:t('中文','EN'),close:t('Close','关闭'),
+    repo,root,assets,dmgFile,downloadURL,mirror:t('Alternative download','备用下载'),other,otherLang:t('zh-CN','en'),switch:t('中文','EN'),close:t('Close','关闭'),
     guides:t('Guides','指南'),build:t('Build from source','从源码构建'),rights:t('Code & artwork rights','代码与素材授权'),
     buildURL:repo+t('#build-from-source','/blob/main/README.zh-CN.md#从源码构建'),
     seeTest:t('Read the sleep test →','查看睡眠测试 →'),
@@ -139,14 +144,14 @@ function render(zh, guide, articles){
 <link rel="icon" href="${assets}mark.png">
 ${guide?'':`<link rel="preload" href="${assets}dawn-small.webp" as="image" media="(max-width:830px)">
 <link rel="preload" href="${assets}dawn.webp" as="image" media="(min-width:831px)">`}
-<link rel="stylesheet" href="${assets}site.css?v=11">
+<link rel="stylesheet" href="${assets}site.css?v=12">
 <noscript><style>#play,.demoControls,#try-controls{display:none}</style></noscript>
 <script defer src="${assets}site.js?v=11"></script></head>
 <body>${read('icons.svg')}${body}
-<footer class="wrap"><a class="brand" href="${root}"><img src="${assets}mark.png" alt="">LidBrew</a>
+<footer class="wrap"><a class="brand" href="${root}"><img src="${assets}mark.png" alt=""><div>LidBrew<small>© 2026 Montane</small></div></a>
 <div class="refs"><a href="${repo}">GitHub</a><a href="${repo}/issues">${t('Feedback','问题反馈')}</a>
 <a href="${repo}/blob/main/RELEASES.md">${t('Release notes','版本说明')}</a><a href="${root}#permissions">${t('Permissions','权限')}</a><a href="${root}#remove">${t('Uninstall','卸载')}</a></div>
-<span>© 2026 Montane</span><a href="#top">${vars.top}</a></footer>
+<a class="author" href="${contact}" target="_blank" rel="noopener noreferrer">${t('Contact Montane','联系作者 Montane')} <span aria-hidden="true">↗</span></a><a href="#top">${vars.top}</a></footer>
 ${tpl('dialog',vars)}
 </body></html>
 `;

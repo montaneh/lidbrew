@@ -11,7 +11,7 @@
 <p align="center">你的 AI 需要咖啡，而你需要睡眠。</p>
 
 <p align="center">
-  <a href="https://montaneh.github.io/lidbrew-site/zh/">官网</a> · <a href="https://montaneh.github.io/lidbrew-site/LidBrew-2.5.0-universal.dmg">下载 DMG · 2.5.0</a> · <a href="#从源码构建">从源码构建</a> · <a href="#第一次使用">第一次使用</a> · <a href="#常见问题">常见问题</a>
+  <a href="https://montaneh.github.io/lidbrew-site/zh/">官网</a> · <a href="https://lidbrew-downloads.sedanhmt.workers.dev/github/zh/LidBrew-2.5.0-universal.dmg">下载 DMG · 2.5.0</a> · <a href="#从源码构建">从源码构建</a> · <a href="#第一次使用">第一次使用</a> · <a href="#常见问题">常见问题</a>
 </p>
 
 **AI 没下班，我也不敢睡。**
@@ -50,7 +50,7 @@
 
 ### 下载 DMG
 
-1. [下载 LidBrew 2.5.0 通用安装包](https://montaneh.github.io/lidbrew-site/LidBrew-2.5.0-universal.dmg)（[SHA-256](https://montaneh.github.io/lidbrew-site/SHA256.txt)）。
+1. [下载 LidBrew 2.5.0 通用安装包](https://lidbrew-downloads.sedanhmt.workers.dev/github/zh/LidBrew-2.5.0-universal.dmg)（[备用下载](https://montaneh.github.io/lidbrew-site/LidBrew-2.5.0-universal.dmg) · [SHA-256](https://montaneh.github.io/lidbrew-site/SHA256.txt)）。
 2. 打开 DMG，将 LidBrew 拖入「应用程序」，从那里启动。
 
 无需终端或开发工具。当前版本使用本地签名，未经 Apple 公证，macOS 可能阻止打开。

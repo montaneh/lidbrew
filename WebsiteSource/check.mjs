@@ -36,9 +36,15 @@ for(const [url,html] of pages){
   const app = graph.find(x=>x['@type']==='SoftwareApplication');
   assert.equal(app['@id'],site+'#app');
   assert.equal(app.downloadUrl,site+'LidBrew-'+app.softwareVersion+'-universal.dmg');
+  const lang = zh ? 'zh' : 'en';
+  const author = 'https://montaneh.github.io/?lang='+lang+'#connect';
+  assert.equal(app.author.url,'https://montaneh.github.io/');
+  assert.ok(html.includes('<a class="author" href="'+author+'"'));
+  const tracked = 'https://lidbrew-downloads.sedanhmt.workers.dev/site/'+lang+'/LidBrew-'+app.softwareVersion+'-universal.dmg';
   dmgs.add(app.downloadUrl);
   for(const [,href] of html.matchAll(/<a [^>]*href="([^"]*)"/g)){
     const linked = new URL(href,url);
+    if (linked.href===author || linked.href===tracked) continue;
     if(linked.host==='github.com')continue;
     if(linked.href===app.downloadUrl || linked.href===site+'SHA256.txt')continue;
     const id=linked.hash.slice(1);
@@ -47,7 +53,8 @@ for(const [url,html] of pages){
     if(id)assert.ok(pages.get(linked.href).includes('id="'+id+'"'),url+' → '+href);
   }
   assert.equal(new URL(html.match(/id="lang"[^>]*href="([^"]+)"/)[1],url).href,alt);
-  assert.equal(new URL(html.match(/<a [^>]*href="([^"]+)" download/)[1],url).href,app.downloadUrl);
+  const downloads = [...html.matchAll(/<a [^>]*href="([^"]+)" download/g)].map(m=>new URL(m[1],url).href);
+  assert.deepEqual(downloads,route ? [tracked,app.downloadUrl] : [tracked,app.downloadUrl,tracked,app.downloadUrl]);
 }
 assert.equal(dmgs.size,1);
 console.log('Checked '+pages.size+' static pages, language pairs, metadata, fragments and installer links.');

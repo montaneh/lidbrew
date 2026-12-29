@@ -1,2 +1,3 @@
 <dialog aria-labelledby="installer"><button id="close" aria-label="{{close}}">×</button><img src="{{assets}}mark.png" width="76" alt=""><h3 id="installer" data-t="get"></h3><p data-t="install"></p><p class="warning" data-t="sign"></p>
-<a class="dark" href="{{assets}}{{dmgFile}}" download><svg><use href="#arrow"/></svg><span data-t="dmg"></span></a><a class="hash" href="{{assets}}SHA256.txt" target="_blank" rel="noopener">SHA-256 ↗</a></dialog>
+<a class="dark" href="{{downloadURL}}" download referrerpolicy="no-referrer"><svg><use href="#arrow"/></svg><span data-t="dmg"></span></a>
+<div class="refs hash"><a href="{{assets}}{{dmgFile}}" download data-t="mirror"></a><a href="{{assets}}SHA256.txt" target="_blank" rel="noopener">SHA-256 ↗</a></div></dialog>
