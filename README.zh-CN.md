@@ -11,7 +11,7 @@
 <p align="center">你的 AI 需要咖啡，而你需要睡眠。</p>
 
 <p align="center">
-  <a href="https://montaneh.github.io/lidbrew-site/zh/">官网</a> · <a href="https://montaneh.github.io/lidbrew-site/LidBrew-2.4.4-universal.dmg">下载 DMG · 2.4.4</a> · <a href="#从源码构建">从源码构建</a> · <a href="#第一次使用">第一次使用</a> · <a href="#常见问题">常见问题</a>
+  <a href="https://montaneh.github.io/lidbrew-site/zh/">官网</a> · <a href="https://montaneh.github.io/lidbrew-site/LidBrew-2.4.5-universal.dmg">下载 DMG · 2.4.5</a> · <a href="#从源码构建">从源码构建</a> · <a href="#第一次使用">第一次使用</a> · <a href="#常见问题">常见问题</a>
 </p>
 
 **AI 没下班，我也不敢睡。**
@@ -44,9 +44,11 @@
 
 **macOS 14 或更新版本 · 原生支持 Apple 芯片和 Intel。** 以下两种方式任选一种。
 
+**已经安装了 2.4.1 或更新版本？** 点击菜单栏咖啡杯，选择「检查更新…」。如果正在守护任务，LidBrew 会等守护结束后再重启。
+
 ### 下载 DMG
 
-1. [下载 LidBrew 2.4.4 通用安装包](https://montaneh.github.io/lidbrew-site/LidBrew-2.4.4-universal.dmg)（[SHA-256](https://montaneh.github.io/lidbrew-site/SHA256.txt)）。
+1. [下载 LidBrew 2.4.5 通用安装包](https://montaneh.github.io/lidbrew-site/LidBrew-2.4.5-universal.dmg)（[SHA-256](https://montaneh.github.io/lidbrew-site/SHA256.txt)）。
 2. 打开 DMG，将 LidBrew 拖入「应用程序」，从那里启动。
 
 无需终端或开发工具。当前版本使用本地签名，未经 Apple 公证，macOS 可能阻止打开。

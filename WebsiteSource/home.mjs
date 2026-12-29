@@ -44,7 +44,7 @@ cards:[[
 ]],
 questions:[[
 ['Can I hide LidBrew from the Dock?', 'Close the last window and choose Keep Running in Background, or select Keep in Menu Bar Only from More. Protection continues. Click the coffee cup and choose Open LidBrew to bring it back. Select Remember my choice to skip the prompt. Change it under Startup & updates.'],
-['How do I get updates?', 'In Settings & History → Startup & updates, enable automatic checks and downloads, or choose Check for Updates. LidBrew waits until protection ends before relaunching.'],
+['How do I get updates?', 'On 2.4.1 or later, click the menu bar coffee cup and choose Check for Updates. LidBrew waits until protection ends before relaunching. Enable automatic checks and downloads in Settings & History → Startup & updates. For earlier versions, install the latest DMG once.'],
 ['How do I install or remove LidBrew?','Drag LidBrew from the DMG to Applications. No Terminal or developer tools are needed. Choose Open at login in Settings if you want it to launch with your Mac. Uninstall LidBrew in Settings disconnects client integrations, removes LidBrew settings and history, and moves the app to Trash.'],
 ['Which AI clients can I use?','Codex works directly with local sessions. Connect Claude Code or Antigravity in Settings, then restart the client. Gemini, Doubao and Grok Bot desktop tracking is experimental. Enable each in Apps. Each desktop client counts as one activity.'],
 ['Do I need to keep a chat window open?','LidBrew tracks local events and caches, even when the display is off. Keep the app and your AI clients running. Client updates, missing logs and delayed cache writes can affect detection. Verify your tasks before closing the lid.'],
@@ -55,7 +55,7 @@ questions:[[
 ['Why does closed-lid mode need permission?','Keeping a closed MacBook awake temporarily changes system sleep settings. You can approve a manual session or set up one-time authorization for automatic use. Open-lid mode needs no administrator approval.']
 ],[
 ['能只保留菜单栏图标吗？','关闭最后一个窗口时选择「在后台继续守护」，或在「更多」里选择「仅在菜单栏运行」，守护会继续。点击菜单栏咖啡杯，选择「打开控制窗口」即可恢复。勾选「记住我的选择」可跳过提示，之后可在「启动与更新」中修改。'],
-['如何更新？','在「设置与任务历史 → 启动与更新」开启自动检查和自动下载，也可以点「检查更新」。守护期间会推迟重启。'],
+['如何更新？','2.4.1 及以上版本可点击菜单栏咖啡杯，选择「检查更新…」。守护结束后才会重启。想自动检查和下载更新，请前往「设置与任务历史 → 启动与更新」。更早的版本需先手动安装一次新版 DMG。'],
 ['怎么安装和卸载？','打开 DMG，把 LidBrew 拖入「应用程序」，无需终端或开发工具。需要随 Mac 启动时，可在设置开启「登录时启动」。选择「卸载 LidBrew」会断开客户端、清理设置和历史，并把应用移至废纸篓。'],
 ['支持哪些 AI 客户端？','Codex 本地任务可直接识别。Claude Code 和 Antigravity 需在设置中连接后重启客户端。Gemini、豆包、Grok Bot 桌面版为实验性支持，需在「客户端」分别开启，每个应用最多计为一项。'],
 ['熄屏之后还能跟踪吗？','LidBrew 读取本地事件和缓存，不依赖聊天窗口一直可见。请保持应用和客户端运行。版本更新、日志缺失或缓存写入延迟可能影响检测，合盖前请确认任务已识别。'],
