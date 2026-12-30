@@ -23,8 +23,15 @@ for(const [url,html] of pages){
   assert.ok(html.includes('property="og:url" content="'+url+'"'));
   assert.ok(html.includes('property="og:image" content="'+site+'share-'+(zh?'zh':'en')+'.png"'));
   assert.equal((html.match(/<h1>.+?<\/h1>/g)||[]).length,1);
-  assert.equal((html.match(/<details /g)||[]).length,route?0:12);
+  assert.equal((html.match(/<details /g)||[]).length,route?0:13);
   if (!route) {
+    const guard = html.match(/<section id="safeguards"[\s\S]*?<\/section>/)?.[0];
+    assert.ok(guard && html.indexOf(guard)<html.indexOf('id="stay-online"'),url);
+    assert.ok(html.slice(0,html.indexOf(guard)).includes('href="#safeguards"'));
+    for(const [value,unit,id] of [['85','°C','heat'],['30',zh?'分钟':'min','limits'],['60',zh?'秒':'sec','after-tasks']]){
+      assert.ok(guard.split('</article>').some(card=>card.includes(value+'<span>'+unit+'</span>') && card.includes('href="#'+id+'"')),id);
+    }
+    assert.ok(guard.includes(zh?'先关掉「随时在线」':'Turn off Stay online'));
     assert.ok(html.includes('id="stay-online"') && html.includes(zh?'随时在线':'Stay online'));
     assert.equal((html.match(/role="switch"/g)||[]).length,2);
     const outcomes = JSON.parse(html.match(/id="outcomes" type="application\/json">(.+?)<\/script>/)[1]);

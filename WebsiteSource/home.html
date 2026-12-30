@@ -8,7 +8,8 @@
 <p class="sub" data-t="sub"></p>
 <div class="buttons"><a class="dark get" href="#install"><svg class="apple"><use href="#apple"/></svg><span data-t="get"></span></a>
 <button id="play"><span class="playicon">▶</span><span data-t="play"></span></button></div>
-<small data-t="platform"></small><a class="source" href="{{repo}}" data-t="source"></a>
+<small data-t="platform"></small>
+<div class="heroLinks"><a href="#safeguards"><svg aria-hidden="true"><use href="#shield"/></svg><span data-t="guardLink"></span></a><a href="{{repo}}" data-t="source"></a></div>
 </article>
 <div id="preview" role="group" aria-label="{{demoLabel}}">
 <div class="mock">
@@ -25,6 +26,11 @@
 </div>
 </div></div>
 <script id="states" type="application/json">{{states}}</script>
+<section id="safeguards" class="wrap safeguards" aria-labelledby="guard-title">
+<h2 id="guard-title" data-t="guardTitle"></h2>
+<div class="guardList">{{guardCards}}</div>
+<p class="guardNote"><svg aria-hidden="true"><use href="#shield"/></svg><span data-t="guardNote"></span> <a href="#safety" data-t="pack"></a></p>
+</section>
 {{clients}}
 <section class="wrap block standby" id="stay-online" aria-labelledby="standby-title">
 <div class="standbyCopy">

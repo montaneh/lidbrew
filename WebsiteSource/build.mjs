@@ -55,8 +55,8 @@ function render(zh, guide, articles){
     'LidBrew for Mac — Run Codex & Claude Code With the Lid Closed',
     'LidBrew｜MacBook 合盖运行 Codex 和 Claude Code，随时在线或完工后睡眠');
   const appDescription = t(
-    'Run Codex and Claude Code with your MacBook closed. Stay online between tasks while plugged in, or let your Mac sleep after work. Download the universal DMG.',
-    'LidBrew 是开源 Mac 菜单栏工具。授权后可合盖运行 Codex 和 Claude Code。默认充电时随时在线，方便从手机连接。也可选择任务结束后睡眠。支持 Apple 芯片和 Intel。');
+    'Run Codex and Claude Code with your MacBook closed. LidBrew checks for heat and stalled work. Turn off Stay online to let your Mac sleep when tasks end.',
+    'LidBrew 是开源 Mac 菜单栏工具。授权后可合盖运行 Codex 和 Claude Code，支持温度和任务停滞保护。默认接电时随时在线，关闭后可在任务结束时恢复睡眠。');
   const description = guide?.intro ?? appDescription;
   const data = {'@context':'https://schema.org','@graph':[
     {'@type':'WebPage','@id':url+'#page',url,name:title,description,inLanguage:lang,about:{'@id':base+'#app'}},
@@ -96,7 +96,7 @@ function render(zh, guide, articles){
   } else {
     const [mode,state,detail,policy,elapsed] = vars.states[0];
     const panels = (items,icons) => items.map(([h,p],i)=>'<div>'+(icons?icon(icons[i]):'')+'<h3>'+h+'</h3><p>'+p+'</p></div>').join('\n');
-    const tags = ['remote','after-tasks','menu-bar','updates','remove','clients','display','history','privacy','limits','safety','permissions'];
+    const tags = ['remote','after-tasks','menu-bar','updates','remove','clients','display','history','privacy','limits','safety','permissions','heat'];
     if (vars.questions.length !== tags.length) throw Error('Missing FAQ anchor');
     const clients = [
       ['Codex',t('Direct','直接识别'),'guides/codex/'],
@@ -105,6 +105,9 @@ function render(zh, guide, articles){
     ];
     body = tpl('home',{...vars,mode,state,detail,policy,elapsed,guideLinks,
       defaultOutcome:escape(vars.outcomes[3]),outcomes:json(vars.outcomes),
+      guardCards:vars.guards.map(([id,label,value,unit,copy,link])=>
+        '<article><h3>'+escape(label)+'</h3><div class="guardValue">'+escape(value)+'<span>'+escape(unit)+'</span></div>'+
+        '<p>'+escape(copy)+'</p><a href="#'+id+'">'+escape(link)+' <span aria-hidden="true">→</span></a></article>').join('\n'),
       clients:'<div class="wrap clients">'+clients.map(([name,status,path])=>'<a href="'+path+'"><b>'+name+'</b><span>'+status+' ↗</span></a>').join('')+'</div>',
       steps:vars.states.map((v,i)=>'<button aria-pressed="'+(i===0)+'" aria-label="'+escape(v[1])+'" title="'+escape(v[1])+'"></button>').join(''),
       states:json(vars.states),flow:panels(vars.flow),cards:panels(vars.cards,['cup','moon','shield']),
@@ -144,7 +147,7 @@ function render(zh, guide, articles){
 <link rel="icon" href="${assets}mark.png">
 ${guide?'':`<link rel="preload" href="${assets}dawn-small.webp" as="image" media="(max-width:830px)">
 <link rel="preload" href="${assets}dawn.webp" as="image" media="(min-width:831px)">`}
-<link rel="stylesheet" href="${assets}site.css?v=12">
+<link rel="stylesheet" href="${assets}site.css?v=13">
 <noscript><style>#play,.demoControls,#try-controls{display:none}</style></noscript>
 <script defer src="${assets}site.js?v=11"></script></head>
 <body>${read('icons.svg')}${body}
