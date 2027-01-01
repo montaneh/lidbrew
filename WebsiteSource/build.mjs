@@ -162,6 +162,10 @@ ${tpl('dialog',vars)}
   urls.push(url);
 }
 
+// Public ownership proof for this Pages prefix only. Keep it out of the sitemap.
+const verification = 'google240cbe3e1e189475.html';
+emit(verification, 'google-site-verification: '+verification);
+
 for (const zh of [false,true]) {
   const articles = guides(zh);
   for (const guide of [null,...articles]) render(zh,guide,articles);
