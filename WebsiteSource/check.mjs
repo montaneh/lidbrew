@@ -9,7 +9,9 @@ for(const [,url] of read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)){
   assert.ok(!pages.has(url),'Duplicate URL: '+url);
   pages.set(url,read(url.slice(site.length)+'index.html'));
 }
-assert.equal(pages.size,10);
+assert.equal(pages.size,12);
+const titles = new Set(), descriptions = new Set();
+assert.equal(read('google240cbe3e1e189475.html'),'google-site-verification: google240cbe3e1e189475.html');
 const dmgs = new Set();
 for(const [url,html] of pages){
   const zh = url.startsWith(site+'zh/');
@@ -41,6 +43,24 @@ for(const [url,html] of pages){
   assert.ok(html.includes('href="https://github.com/montaneh/lidbrew"'));
   const graph = JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])['@graph'];
   const app = graph.find(x=>x['@type']==='SoftwareApplication');
+  const page = graph.find(x=>x['@type']==='WebPage');
+  assert.equal(page.url,url);
+  for (const [seen,value] of [[titles,page.name],[descriptions,page.description]]) {
+    assert.ok(value && !seen.has(value),url);
+    seen.add(value);
+  }
+  const homeURL = site+(zh?'zh/':'');
+  assert.equal(app.isAccessibleForFree,true);
+  assert.equal(app.offers.price,'0');
+  assert.equal(app.offers.url,homeURL+'#install');
+  if (route) {
+    const crumbs = graph.find(x=>x['@type']==='BreadcrumbList');
+    assert.equal(page.breadcrumb['@id'],crumbs['@id']);
+    assert.deepEqual(crumbs.itemListElement.map(x=>x.item),[homeURL,url]);
+  } else assert.equal(page.mainEntity['@id'],app['@id']);
+  if (route==='guides/caffeinate/') {
+    for (const sample of ['caffeinate -i -t 1800','caffeinate -i -w 1234','caffeinate -i make','id="builder" hidden']) assert.ok(html.includes(sample));
+  } else assert.ok(html.includes('guides/caffeinate/'));
   assert.equal(app['@id'],site+'#app');
   assert.equal(app.downloadUrl,site+'LidBrew-'+app.softwareVersion+'-universal.dmg');
   const lang = zh ? 'zh' : 'en';

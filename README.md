@@ -40,6 +40,8 @@ With **Stay online** off, LidBrew waits **60 seconds** after the last tracked ta
 > [!IMPORTANT]
 > Keep your MacBook on a hard, well-ventilated surface. **Never pack it while it’s running.** Save your work, choose **… → Sleep Now**, and confirm your Mac is asleep before packing. LidBrew can’t detect a bag. Locking the screen or turning off the display leaves protection active.
 
+**Do I need an app?** For 30 minutes of idle sleep prevention with the lid open, run `caffeinate -i -t 1800` in Terminal. [Build a command for your timer or process](https://montaneh.github.io/lidbrew-site/guides/caffeinate/). For closed-lid work, LidBrew can follow local tasks across Codex and Claude Code even when the apps stay open.
+
 ## Install
 
 **macOS 14 or later · Native on Apple silicon and Intel.** Choose one of the two methods below.

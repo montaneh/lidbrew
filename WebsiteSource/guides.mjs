@@ -1,3 +1,4 @@
+import { caffeinateGuide } from './caffeinate.mjs';
 // Verified against the indicated source snapshot. Review the text before changing this revision.
 const snapshot = 'https://github.com/montaneh/lidbrew/blob/7dbf4fd42812cb2f7540583c0187030e5d75adc8/';
 const list = items => '<ol>' + items.map(x => '<li>'+x+'</li>').join('') + '</ol>';
@@ -14,7 +15,7 @@ export function guides(zh) {
     'Check that every local task appears and wait for <b>Safe to close the lid</b>. Lock with ⌃⌘Q, then close the lid. Leave your Mac on a hard, ventilated surface.',
     '核对每项本地任务，等到显示「可以合盖了」。按 ⌃⌘Q 锁屏后合盖，让 Mac 留在通风的硬质桌面上。');
   const done = [t('What happens when the work ends?', '任务结束后会怎样？'),t(
-    'By default, <a href="../../#stay-online">Stay online</a> keeps your Mac awake between tasks on power. Turn it off to restore normal sleep settings 60 seconds after the last task ends or stops. Check the result in your AI client. It requests sleep only if the lid is still closed and the final checks pass. A new task resets the wait.',
+    'By default, <a href="../../#stay-online">Stay online</a> keeps your Mac awake between tasks on power. Turn it off to restore normal sleep settings 60 seconds after the last task ends or stops. LidBrew requests sleep only if the lid is still closed and the final checks pass. Check the result in your AI client. A new task resets the wait.',
     '默认开启<a href="../../#stay-online">「随时在线」</a>，充电时 Mac 会继续待命。关闭该选项后，最后一项任务完成或中止满 60 秒，LidBrew 恢复原有睡眠设置。只有盖板仍关闭且复查通过，才向系统请求睡眠。期间有新任务，等待重新计时。')];
   const timer = t(
     'If detection is unreliable, keep the lid open or switch to <b>Manual</b>, turn off <b>Track AI tasks</b> and set a time limit. This timer can expire before work ends. It cannot tell when the last task finishes.',
@@ -113,6 +114,7 @@ export function guides(zh) {
           '「随时在线」默认开启。如需任务结束后睡眠，请关闭该选项。不限时默认仅充电时运行。允许使用电池时，电量降至 20% 停止守护。不限时且开启跟踪时，连续 30 分钟未检测到进展会停止守护。可读取温度时默认上限为 85°C，Intel Mac 使用系统过热保护。')]
       ],
       refs:[source('Clients','L1'),source('Integration','L5'),source('Protection','L117-L147')]
-    }
+    },
+    caffeinateGuide(t, source, closed, confirm, list)
   ];
 }

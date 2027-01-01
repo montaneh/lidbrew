@@ -13,7 +13,9 @@ node WebsiteSource/check.mjs
 python3 -m http.server 8421 --bind 127.0.0.1 --directory website
 ```
 
-Edit copy in `WebsiteSource/home.mjs` and `WebsiteSource/guides.mjs`. The templates and generator produce the checked-in HTML and sitemap. The website version comes from the first English release heading in `RELEASES.md`. Run `node WebsiteSource/build.mjs --version` to check it. A newer development build in `build.sh` can ship separately. Dated test evidence and release notes describe specific versions and need a separate editorial review. Edit styles and interactive behavior directly in `website/site.css` and `website/site.js`. Keep the two 1200 × 630 share cards and the WebP backgrounds in the generator's asset list. Artwork is covered by [the asset terms](ASSETS.md).
+Edit copy in `WebsiteSource/home.mjs`, `WebsiteSource/guides.mjs` and `WebsiteSource/caffeinate.mjs`. The templates and generator produce the checked-in HTML and sitemap. The website version comes from the first English release heading in `RELEASES.md`. Run `node WebsiteSource/build.mjs --version` to check it. A newer development build in `build.sh` can ship separately. Dated test evidence and release notes describe specific versions and need a separate editorial review. Edit styles and interactive behavior directly in `website/site.css` and `website/site.js`. Keep the two 1200 × 630 share cards and the WebP backgrounds in the generator's asset list. Artwork is covered by [the asset terms](ASSETS.md).
+
+The command builder is local to the browser. Keep the static timer, PID and build examples readable without JavaScript. Check both languages and verify that invalid values disable copying. The public Google verification file must stay in the deployment manifest and outside the sitemap.
 
 ## Download counts
 

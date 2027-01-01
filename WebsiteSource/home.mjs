@@ -53,7 +53,7 @@ guards:[[
 guardNote:['Heat and stall cutoffs leave your apps open. macOS decides when to sleep.','温度或停滞保护触发后，LidBrew 不会关闭 AI 客户端。何时睡眠由 macOS 决定。'],
 pack:['Before packing your Mac →','装包前须知 →'],
 source:['View source on GitHub','查看 GitHub 源码'],
-platform:['macOS 14+   ·   Apple silicon & Intel   ·   v'+version,'macOS 14+   ·   Apple 芯片和 Intel   ·   v'+version],
+platform:['Free   ·   macOS 14+   ·   Apple silicon & Intel   ·   v'+version,'免费   ·   macOS 14+   ·   Apple 芯片和 Intel   ·   v'+version],
 works:['Works with','支持的客户端'],doubao:['Doubao','豆包'],hook:['Who knows how long a task will take?','这次任务要跑多久？不用猜。'],
 flow:[[
 ['Start a task. Or come back later.','Automatic mode keeps your Mac awake on power, even between tasks. To use the battery too, turn off Power adapter only. Protection stops at 20% on battery.'],

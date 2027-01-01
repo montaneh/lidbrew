@@ -55,13 +55,22 @@ function render(zh, guide, articles){
     'LidBrew for Mac — Run Codex & Claude Code With the Lid Closed',
     'LidBrew｜MacBook 合盖运行 Codex 和 Claude Code，随时在线或完工后睡眠');
   const appDescription = t(
-    'Run Codex and Claude Code with your MacBook closed. LidBrew checks for heat and stalled work. Turn off Stay online to let your Mac sleep when tasks end.',
+    'Keep your MacBook awake for local Codex and Claude Code tasks with the lid closed. Turn off Stay online to let it sleep after the last tracked task.',
     'LidBrew 是开源 Mac 菜单栏工具。授权后可合盖运行 Codex 和 Claude Code，支持温度和任务停滞保护。默认接电时随时在线，关闭后可在任务结束时恢复睡眠。');
   const description = guide?.intro ?? appDescription;
+  const homeURL = zh ? base+'zh/' : base;
+  const crumbs = guide ? {'@type':'BreadcrumbList','@id':url+'#trail',itemListElement:[
+    {'@type':'ListItem',position:1,name:'LidBrew',item:homeURL},
+    {'@type':'ListItem',position:2,name:guide.label,item:url}
+  ]} : null;
   const data = {'@context':'https://schema.org','@graph':[
-    {'@type':'WebPage','@id':url+'#page',url,name:title,description,inLanguage:lang,about:{'@id':base+'#app'}},
+    {'@type':'WebPage','@id':url+'#page',url,name:title,description,inLanguage:lang,about:{'@id':base+'#app'},
+     ...(crumbs ? {breadcrumb:{'@id':crumbs['@id']}} : {mainEntity:{'@id':base+'#app'}})},
+    ...(crumbs ? [crumbs] : []),
     {'@type':'SoftwareApplication','@id':base+'#app',name:'LidBrew',url:base,description:appDescription,
      operatingSystem:'macOS 14+',applicationCategory:'UtilitiesApplication',softwareVersion:version,
+     isAccessibleForFree:true,offers:{'@type':'Offer',price:'0',priceCurrency:'USD',url:homeURL+'#install'},
+     sameAs:[repo,'https://www.producthunt.com/products/lidbrew'],
      downloadUrl:base+dmgFile,image:base+'mark.png',subjectOf:{'@id':repo+'#source'},
      author:{'@type':'Person',name:'Montane',url:'https://montaneh.github.io/'}},
     {'@type':'SoftwareSourceCode','@id':repo+'#source',name:'LidBrew',codeRepository:repo,programmingLanguage:'Swift'}
@@ -79,14 +88,14 @@ function render(zh, guide, articles){
   const links = articles.filter(x=>x!==guide).map(a =>
     '<a class="tile" href="'+root+a.path+'"><strong>'+a.label+'<span aria-hidden="true">↗</span></strong><span>'+a.teaser+'</span></a>').join('\n');
   const guideLinks = '<section id="guides" class="wrap block"><div class="kicker">'+vars.guides+'</div><h2>'+
-    (guide ? t('Read next','继续阅读') : t('Start with your agent.','从你用的 AI 开始。'))+'</h2><div class="tiles">'+links+'</div></section>';
+    (guide ? t('Read next','继续阅读') : t('Choose how your Mac stays awake.','选择适合你的防睡眠方式。'))+'</h2><div class="tiles">'+links+'</div></section>';
   let body;
   if (guide) {
     const sections = guide.sections.map(([h,p])=>'<section><h2>'+h+'</h2>'+(p.startsWith('<ol>')?p:'<div>'+p+'</div>')+'</section>').join('\n');
     body = `<div class="guideTop" id="top">${vars.header}
-      <div class="reading"><a class="kicker" href="${root}#guides">← ${vars.guides} / ${guide.label}</a>
+      <div class="reading"><div class="kicker"><a href="${root}">LidBrew</a> / ${guide.label}</div>
       <h1>${guide.title}</h1><p>${guide.intro}</p>
-      <small>${t('Source reviewed Dec 29, 2026','源码核对于 2026 年 12 月 29 日')} · LidBrew ${version}</small></div></div>
+      <small>${guide.reviewed ?? t('Source reviewed Dec 29, 2026','源码核对于 2026 年 12 月 29 日')} · LidBrew ${version}</small></div></div>
       <main><article class="reading">
       ${sections}
       <aside>${t('Before packing your MacBook, stop protection and confirm it has gone to sleep. LidBrew cannot detect a bag.','装包前请结束守护并确认 Mac 已睡眠。LidBrew 无法检测电脑是否已装包。')}</aside>
@@ -147,9 +156,9 @@ function render(zh, guide, articles){
 <link rel="icon" href="${assets}mark.png">
 ${guide?'':`<link rel="preload" href="${assets}dawn-small.webp" as="image" media="(max-width:830px)">
 <link rel="preload" href="${assets}dawn.webp" as="image" media="(min-width:831px)">`}
-<link rel="stylesheet" href="${assets}site.css?v=13">
+<link rel="stylesheet" href="${assets}site.css?v=14">
 <noscript><style>#play,.demoControls,#try-controls{display:none}</style></noscript>
-<script defer src="${assets}site.js?v=11"></script></head>
+<script defer src="${assets}site.js?v=12"></script></head>
 <body>${read('icons.svg')}${body}
 <footer class="wrap"><a class="brand" href="${root}"><img src="${assets}mark.png" alt=""><div>LidBrew<small>© 2026 Montane</small></div></a>
 <div class="refs"><a href="${repo}">GitHub</a><a href="${repo}/issues">${t('Feedback','问题反馈')}</a>

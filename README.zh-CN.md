@@ -42,6 +42,8 @@
 > [!IMPORTANT]
 > 合盖运行时，请把 MacBook 放在通风的硬质桌面上。**运行中请勿装包。** 带走前先保存进度，点「… → 立即睡眠」，确认 Mac 已睡眠后再装包。LidBrew 无法识别背包，锁屏和熄屏也不会结束守护。
 
+**什么时候需要装 LidBrew？** 开盖跑半小时，在终端执行 `caffeinate -i -t 1800` 就能防止空闲睡眠。也可以[按时长或进程生成命令](https://montaneh.github.io/lidbrew-site/zh/guides/caffeinate/)。如果要合盖，或想等 Codex 和 Claude Code 都完成后再睡，LidBrew 可以跟踪本地任务，不用等客户端退出。
+
 ## 安装
 
 **macOS 14 或更新版本 · 原生支持 Apple 芯片和 Intel。** 以下两种方式任选一种。
