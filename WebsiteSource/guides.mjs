@@ -25,6 +25,8 @@ export function guides(zh) {
       path:'guides/codex/', label:'Codex',
       title:t('How to keep Codex running with your MacBook closed','MacBook 合盖后，怎么让 Codex 继续运行？'),
       teaser:t('Track local sessions without a plug-in.','直接识别本地会话，合盖前先核对任务。'),
+      description:t('Keep local Codex tasks running with your MacBook closed. Check the active session, enable closed-lid use and choose when your Mac can sleep.',
+                    '想让 MacBook 合盖后继续运行 Codex？LidBrew 可直接识别本地会话。了解如何授权合盖、核对任务，以及如何在最后一项任务结束后恢复睡眠。'),
       intro:t('LidBrew reads local Codex session events. You can open LidBrew first and leave Automatic on. Closed-lid use needs a separate permission.','LidBrew 可直接读取本机的 Codex 会话事件。可以先打开 LidBrew，让它在菜单栏等任务。要合盖运行，还需单独授权。'),
       sections:[
         [t('Your first closed-lid run','第一次合盖运行'),list([closed,t(
@@ -47,6 +49,8 @@ export function guides(zh) {
       path:'tests/sleep/',label:t('Sleep test','睡眠测试'),
       title:t('What if a new task starts one second before sleep?', '如果第 59 秒又来一个 AI 任务，Mac 还会睡吗？'),
       teaser:t('See what cancels the 60-second countdown.','拆解 60 秒倒计时，看看第 59 秒来了新任务会怎样。'),
+      description:t('A new task at second 59 cancels sleep. Follow the Codex and Claude Code test and see when LidBrew requests sleep or restores your normal settings.',
+                    'Codex 结束后，Claude Code 在第 59 秒又开始，Mac 还会睡吗？查看可复现的测试步骤，了解 LidBrew 如何取消倒计时、重新计时并检查盖板。'),
       intro:t('Turn off Stay online to test task-based sleep. A new tracked task cancels the countdown. LidBrew waits for a full minute of inactivity after the last task ends again, then checks the lid before requesting sleep.','测试前请先关闭「随时在线」。检测到新任务时，倒计时会取消。等最后一项再次结束，LidBrew 会重新等满一分钟，再检查是否仍然合盖。'),
       sections:[
         [t('Two clients, three tasks, one clock','两个客户端、三项任务、一条时间线'),t(
@@ -74,8 +78,10 @@ export function guides(zh) {
     },
     {
       path:'guides/claude-code/', label:'Claude Code',
-      title:t('Keep Claude Code running with your MacBook closed','怎样合盖运行 Claude Code？'),
+      title:t('Keep Claude Code running with your MacBook closed','MacBook 合盖后，怎么让 Claude Code 继续运行？'),
       teaser:t('Connect local hooks and check your first task.','连接本地事件，重启客户端，验证第一项任务。'),
+      description:t('Connect Claude Code hooks to LidBrew, restart the client and check that tasks appear before you close your MacBook. Choose when to restore sleep.',
+                    'MacBook 合盖后怎样让 Claude Code 继续工作？跟着步骤连接本地钩子、重启客户端、核对任务，再选择接电待命或等最后一项任务结束后恢复睡眠。'),
       intro:t('Connect Claude Code once, restart it and check that a new prompt appears in LidBrew. Connecting task events and authorizing closed-lid use are separate steps.','先连接 Claude Code，重启客户端，再发起一项新任务确认识别。任务连接负责识别工作，合盖授权负责让 Mac 保持唤醒。'),
       sections:[
         [t('Connect and verify','连接并验证'),list([
@@ -96,7 +102,7 @@ export function guides(zh) {
       path:'compatibility/',label:t('Compatibility','兼容性'),
       title:t('Which AI tasks can LidBrew track on a Mac?', 'LidBrew 能跟踪哪些 Mac 上的 AI 任务？'),
       teaser:t('Compare six clients, required permissions and limits.','对照六款客户端的识别方式与限制。'),
-      intro:t('Codex works directly. Claude Code and Antigravity need local hooks. Gemini, Doubao and Grok Bot for Mac are experimental. Confirm detection before closing the lid.','Codex 可直接识别。Claude Code 和 Antigravity 需要连接。Gemini、豆包与 Grok Bot 的 Mac 桌面版仍在实验中，合盖前请确认实际识别结果。'),
+      intro:t('Codex works directly. Claude Code and Antigravity use local hooks. Gemini, Doubao and Grok Bot for Mac are experimental. Check tracking before closing the lid.','Codex 可直接识别。Claude Code 和 Antigravity 需要连接。Gemini、豆包与 Grok Bot 的 Mac 桌面版仍在实验中，合盖前请确认实际识别结果。'),
       sections:[
         [t('What LidBrew reads','各客户端的识别方式'),t('This is a review of LidBrew 2.5.2 detection logic. Individual client versions and power conditions have not all been tested on hardware.','下表按 LidBrew 2.5.2 的识别逻辑整理。各客户端版本与供电条件尚未逐项完成真机验证。')+table(zh?[
           ['客户端','如何开启','本机信号'],['Codex','直接识别','本地会话的开始、完成与中止事件。'],['Claude Code','连接后重启','指令提交、工具调用与停止事件。'],['Antigravity','连接后重启','本地钩子记录的会话事件。'],['Gemini','实验性，单独开启','诊断日志中的请求和响应结束事件。'],['豆包','实验性，单独开启','前端日志中同一会话的开始和结束。'],['Grok Bot','实验性，单独开启','本地消息缓存中的请求和对应文字回复。']

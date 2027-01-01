@@ -52,12 +52,12 @@ function render(zh, guide, articles){
   const enURL = base+route, cnURL = base+'zh/'+route, url = base+dir;
   const share = base+t('share-en.png','share-zh.png');
   const title = guide ? guide.title+' · LidBrew' : t(
-    'LidBrew for Mac — Run Codex & Claude Code With the Lid Closed',
+    'LidBrew — Run Codex & Claude Code With Your MacBook Closed',
     'LidBrew｜MacBook 合盖运行 Codex 和 Claude Code，随时在线或完工后睡眠');
   const appDescription = t(
     'Keep your MacBook awake for local Codex and Claude Code tasks with the lid closed. Turn off Stay online to let it sleep after the last tracked task.',
     'LidBrew 是开源 Mac 菜单栏工具。授权后可合盖运行 Codex 和 Claude Code，支持温度和任务停滞保护。默认接电时随时在线，关闭后可在任务结束时恢复睡眠。');
-  const description = guide?.intro ?? appDescription;
+  const description = guide?.description ?? guide?.intro ?? appDescription;
   const homeURL = zh ? base+'zh/' : base;
   const crumbs = guide ? {'@type':'BreadcrumbList','@id':url+'#trail',itemListElement:[
     {'@type':'ListItem',position:1,name:'LidBrew',item:homeURL},

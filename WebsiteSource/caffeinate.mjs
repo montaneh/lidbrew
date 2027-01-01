@@ -23,6 +23,8 @@ export function caffeinateGuide(t, source, closed, confirm, list) {
     path:'guides/caffeinate/', label:t('caffeinate','caffeinate 命令'),
     title:t('Does caffeinate work with the MacBook lid closed?', 'MacBook 合盖后，caffeinate 还管用吗？'),
     reviewed:t('Source reviewed Jan 1, 2027','源码核对于 2027 年 1 月 1 日'),
+    description:t('Generate a Mac caffeinate command for a timer or process ID. See why idle sleep and lid sleep differ and how to wait for both Codex and Claude Code.',
+                  'Mac 开盖防睡眠，用时长或进程编号生成 caffeinate 命令，无需安装。了解为什么合盖后仍可能睡眠，以及怎样等 Codex 和 Claude Code 都结束再睡。'),
     teaser:t('Build a Mac sleep timer or follow a process. No install needed.','开盖防睡眠，按时间或进程生成命令，无需安装。'),
     intro:t('With the lid open, caffeinate -i prevents idle sleep and lets the display turn off. Closing the lid can still put your MacBook to sleep.','开盖时，caffeinate -i 能阻止 Mac 因闲置而睡眠，屏幕仍可熄灭。合上 MacBook 后，电脑仍可能睡眠。'),
     sections:[
