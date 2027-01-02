@@ -5,11 +5,11 @@
 <article>
 <div class="eyebrow"><svg><use href="#cup"/></svg><span data-t="eyebrow"></span></div>
 <h1>{{headline}}</h1>
-<p class="sub" data-t="sub"></p>
+<p class="sub"><strong data-t="phoneHeadline"></strong><br><span data-t="sub"></span></p>
 <div class="buttons"><a class="dark get" href="#install"><svg class="apple"><use href="#apple"/></svg><span data-t="get"></span></a>
 <button id="play"><span class="playicon">▶</span><span data-t="play"></span></button></div>
 <small data-t="platform"></small>
-<div class="heroLinks"><a href="#safeguards"><svg aria-hidden="true"><use href="#shield"/></svg><span data-t="guardLink"></span></a><a href="{{repo}}" data-t="source"></a></div>
+<div class="heroLinks"><a href="#stay-online" data-t="phoneLink"></a><a href="#safeguards"><svg aria-hidden="true"><use href="#shield"/></svg><span data-t="guardLink"></span></a><a href="{{repo}}" data-t="source"></a></div>
 </article>
 <div id="preview" role="group" aria-label="{{demoLabel}}">
 <div class="mock">
@@ -37,7 +37,9 @@
 <div class="kicker"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5.5" y="2" width="13" height="20" rx="3"/><path d="M11 19h2M10 5h4"/></svg><span data-t="online"></span></div>
 <h2 id="standby-title">{{standbyTitle}}</h2>
 <p data-t="standbyCopy"></p>
-<small data-t="standbySetup"></small>
+<p><small data-t="standbySetup"></small></p>
+<p><small><b data-t="phoneTest"></b><br><span data-t="phoneResult"></span></small></p>
+<a class="testLink" href="guides/codex/#phone" data-t="phoneGuide"></a>
 </div>
 <div class="switchFrame">
 <div class="switchPanel" role="group" aria-labelledby="try-controls">

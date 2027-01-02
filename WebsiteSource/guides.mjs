@@ -25,16 +25,30 @@ export function guides(zh) {
       path:'guides/codex/', label:'Codex',
       title:t('How to keep Codex running with your MacBook closed','MacBook 合盖后，怎么让 Codex 继续运行？'),
       teaser:t('Track local sessions without a plug-in.','直接识别本地会话，合盖前先核对任务。'),
-      description:t('Keep local Codex tasks running with your MacBook closed. Check the active session, enable closed-lid use and choose when your Mac can sleep.',
-                    '想让 MacBook 合盖后继续运行 Codex？LidBrew 可直接识别本地会话。了解如何授权合盖、核对任务，以及如何在最后一项任务结束后恢复睡眠。'),
+      description:t('Keep Codex running with your MacBook closed. Set up remote access, continue a local task from your phone, and check where the work runs.',
+                    '了解怎样让 MacBook 合盖运行 Codex，并从手机继续同一个本地任务。查看接电实测记录、远程访问设置与睡眠排查步骤。'),
       intro:t('LidBrew reads local Codex session events. You can open LidBrew first and leave Automatic on. Closed-lid use needs a separate permission.','LidBrew 可直接读取本机的 Codex 会话事件。可以先打开 LidBrew，让它在菜单栏等任务。要合盖运行，还需单独授权。'),
       sections:[
         [t('Your first closed-lid run','第一次合盖运行'),list([closed,t(
           'Leave <b>Automatic</b> on. Start a local Codex task. If Claude Code is running too, connect it separately and check both entries.',
           '保留默认的「自动守护」，启动一个本地 Codex 任务。如果还在跑 Claude Code，需另行连接，并确认两项任务都已列出。'),confirm])],
-        [t('Send a task from your phone','出门后用手机发任务'),t(
-          'Set up remote access in Codex and try it from your phone first. Keep Codex running and your Mac online. Leave <b>Automatic → Stay online</b> on and plug in your Mac. To stay available on battery too, turn off <b>Power adapter only</b> for this launch. Protection stops at 20% on battery. LidBrew cannot wake a sleeping Mac remotely.',
-          '先配置 Codex 远程连接并用手机试连，保持 Codex 运行和 Mac 联网。给 Mac 充电，保留「自动守护 → 随时在线」。想在电池供电时也待命，关闭「仅充电时运行」，本次启动有效。电量降至 20% 时停止守护。LidBrew 无法远程唤醒已睡眠的 Mac。')],
+        [t('How do I continue a Codex task from my phone with the lid closed?','合盖后，怎么用手机继续 Mac 上的 Codex 任务？'),
+          list([
+            t('Plug in your Mac and keep it online. Set up remote access in Codex. With the lid open, select this Mac on your phone and open an existing thread. Put a harmless phrase in a test file that exists only in that Mac’s project folder.',
+              '给 Mac 接上电源并保持联网。打开 Codex，设置远程访问。先开着盖，在手机上选择这台 Mac，打开原对话。在 Mac 的项目目录里准备一个只存在于本机的测试文件，写一句无敏感信息的话。'),
+            t('In LidBrew, enable <b>Automatic → Stay online</b> and closed-lid protection. Approve the setup if prompted. Wait for <b>Safe to close the lid</b>, lock with ⌃⌘Q, and close the lid. Leave the Mac on a hard, well-ventilated surface.',
+              '在 LidBrew 开启「自动守护 → 随时在线」和合盖守护，按提示授权。看到「可以合盖了」后，按 ⌃⌘Q 锁屏，合盖，把 Mac 留在通风的硬质桌面上。'),
+            t('From the same thread on your phone, ask Codex to read the phrase in the test file. Check that it matches what you wrote on the Mac.',
+              '用手机回到原对话，让 Codex 读出测试文件里的那句话。核对内容，确认任务仍在这台 Mac 上执行。')
+          ]) +
+          t('<p><b>Tested on power · LidBrew 2.6.0 preview</b></p>',
+            '<p><b>接电实测 · LidBrew 2.6.0 测试版</b></p>') +
+          t('<p>We used one active Codex thread on a plugged-in MacBook. With the lid open, with the screen locked and off, and with the lid closed, requests from the phone all read a test marker stored only on that Mac. In the closed-lid run, the Mac read the marker at 15:11:01. The display stayed off until 15:11:22.</p>',
+            '<p>我们在一台接电的 MacBook 上，分别在开盖、锁屏熄屏和合盖时，用手机继续同一项 Codex 任务。三种状态下，Mac 都读出了只存在本机的测试标记。合盖那次，Mac 在 15:11:01 读出了标记，屏幕在 15:11:22 才亮起。</p>') +
+          t('<p>We haven’t repeated this test on the public 2.5.2 release, on battery, or after a long idle period.</p>',
+            '<p>正式版 2.5.2、电池供电和长时间空闲后重新连接尚未按这套步骤验证。</p>') +
+          t('<p>If you lose the connection, check the Mac’s network and make sure Codex is still running. If the Mac is asleep, wake it first. LidBrew can’t wake it remotely or restore a lost connection.</p>',
+            '<p>连不上时，先检查 Mac 的网络和 Codex 是否还在运行。如果 Mac 已睡眠，需要先唤醒它。LidBrew 无法远程唤醒电脑，也无法恢复断开的网络。</p>'), 'phone'],
         [t('Codex is open, but the count is zero','打开了 Codex，为什么任务数还是零？'),t(
           'An idle window does not count. Start a fresh local turn and check the task list again. LidBrew looks for recent session events in <code>~/.codex/sessions</code>. A remote job without a local event, a missing file or an older session can go undetected.',
           '只打开窗口不会计入任务。试着在本机发起一轮新任务，再看守护列表。LidBrew 从 <code>~/.codex/sessions</code> 读取近期会话事件。纯远端任务、日志缺失或会话过早都可能无法识别。')+'<p>'+timer+'</p>'],

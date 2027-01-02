@@ -25,8 +25,10 @@ for(const [url,html] of pages){
   assert.ok(html.includes('property="og:url" content="'+url+'"'));
   assert.ok(html.includes('property="og:image" content="'+site+'share-'+(zh?'zh':'en')+'.png"'));
   assert.equal((html.match(/<h1>.+?<\/h1>/g)||[]).length,1);
-  assert.equal((html.match(/<details /g)||[]).length,route?0:13);
+  assert.equal((html.match(/<details /g)||[]).length,route?0:14);
   if (!route) {
+    assert.ok(html.includes('<details id="phone">') && html.includes('<details id="remote">'),url);
+    assert.ok(html.includes('href="guides/codex/#phone"'),url);
     const guard = html.match(/<section id="safeguards"[\s\S]*?<\/section>/)?.[0];
     assert.ok(guard && html.indexOf(guard)<html.indexOf('id="stay-online"'),url);
     assert.ok(html.slice(0,html.indexOf(guard)).includes('href="#safeguards"'));

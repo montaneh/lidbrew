@@ -12,17 +12,19 @@
   <a href="https://montaneh.github.io/lidbrew-site/">Website</a> · <a href="https://lidbrew-downloads.sedanhmt.workers.dev/github/en/LidBrew-2.5.2-universal.dmg">Download DMG · 2.5.2</a> · <a href="#build-from-source">Build from source</a> · <a href="#first-run">First run</a> · <a href="#faq">FAQ</a>
 </p>
 
-**My agents are still up. So am I.**
+LidBrew is a macOS menu bar app that keeps local AI tasks running when you close your MacBook. Let Codex and Claude Code work while you sleep, or pick up the same Codex thread on your phone.
 
-It’s 1 a.m. Codex is refactoring your code and Claude Code is still running tests. You reach for the lid, then hesitate. What if your Mac goes to sleep and drops the connection again?
+## Close the lid. Keep going on your phone.
 
-**You can call it a night.** LidBrew is a macOS menu bar app that keeps your MacBook awake while your AI agents work, even with the lid closed. Check that both tasks are listed. When you see **“Safe to close the lid”**, lock your Mac, close the lid and get some sleep.
+Heading out mid-task? Leave your Mac on the desk. Open the same Codex thread on your phone and ask it to rerun that one failing test. Same Mac, same project, right where you left off.
+
+Codex provides remote access. LidBrew’s **Stay online** setting is on by default and keeps your Mac awake between tasks while plugged in. [Try it before you leave](#stay-online)
 
 <p align="center">
   <img src="website/overnight.webp" width="640" alt="Before LidBrew, you stay up watching a task run. With LidBrew, you sleep while your agent keeps working on a closed MacBook.">
 </p>
 
-**Stay online** is on by default. While plugged in, your Mac stays awake between tasks so you can connect from your phone. [How to use Stay online](#stay-online)
+**Want your Mac to sleep when the work is done?**
 
 With **Stay online** off, LidBrew waits **60 seconds** after the last tracked task finishes or stops.
 
@@ -102,7 +104,7 @@ Stopping protection does not cancel your AI tasks, but sleep can pause local wor
 | Goal | Settings |
 | --- | --- |
 | Keep working until the agents finish | Turn off **Stay online** and keep task tracking on. |
-| Reach my Mac from my phone between tasks | Plug in and leave **Automatic → Stay online** on. |
+| Continue a Codex task from my phone | Plug in, turn on **Automatic → Stay online**, and set up remote access in Codex. |
 | Stay awake for up to four hours | Choose **4 hr** with tracking on. The session ends early if tasks finish, or at the time limit even if they're still running. |
 | Let the display go dark while the lid stays open | Turn off **Keep awake with lid closed**. No lid authorization is needed. |
 | Run on battery | Turn off **Power adapter only**. LidBrew stops keeping your Mac awake at 20% charge. |
@@ -122,7 +124,17 @@ Automatic mode uses the power preference for **Unlimited**. On launch, Unlimited
 
 [Try the two switches on the website](https://montaneh.github.io/lidbrew-site/#stay-online)
 
-Want to start a task from your phone later? Leave **Automatic → Stay online** on. It’s enabled by default. If you turn it off, LidBrew remembers your choice. While plugged in, your Mac stays awake even after the last task ends. You can lock it with ⌃⌘Q and turn off the display. Wait for **Safe to close the lid** before closing it.
+**How do I continue a Codex task from my phone with the lid closed?**
+
+1. Plug in your Mac and keep it online. Set up remote access in Codex. With the lid open, select this Mac on your phone and open an existing thread. Put a harmless phrase in a test file that exists only in that Mac’s project folder.
+2. In LidBrew, enable **Automatic → Stay online** and closed-lid protection. Approve the setup if prompted. Wait for **Safe to close the lid**, lock with ⌃⌘Q, and close the lid. Leave the Mac on a hard, well-ventilated surface.
+3. From the same thread on your phone, ask Codex to read the phrase in the test file. Check that it matches what you wrote on the Mac.
+
+> **Tested on power · LidBrew 2.6.0 preview**<br>
+> We used one active Codex thread on a plugged-in MacBook. With the lid open, with the screen locked and off, and with the lid closed, requests from the phone all read a test marker stored only on that Mac. In the closed-lid run, the Mac read the marker at 15:11:01. The display stayed off until 15:11:22.<br>
+> We haven’t repeated this test on the public 2.5.2 release, on battery, or after a long idle period.
+
+By default, your Mac stays awake between tasks while plugged in. Leave this on if you want to follow up from your phone.
 
 | Stay online | Power adapter only | When your Mac stays awake |
 | --- | --- | --- |
@@ -135,7 +147,7 @@ Want to start a task from your phone later? Leave **Automatic → Stay online** 
 
 **Will LidBrew wake me if an agent gets stuck?** No. In Automatic or Unlimited mode, if tasks are active but LidBrew detects no progress across them for 30 minutes, it releases protection so your Mac can sleep. Progress from another agent can mask a stalled task. Optional Mac notifications cover task endings. There’s no stall alarm or phone alert.
 
-Keep Codex running, connected to the internet and set up for remote access. LidBrew keeps an awake Mac available. It cannot wake a sleeping Mac remotely or restore a lost connection.
+If you lose the connection, check the Mac’s network and make sure Codex is still running. If the Mac is asleep, wake it first. LidBrew can’t wake it remotely or restore a lost connection.
 
 ### Temperature, notifications and history
 

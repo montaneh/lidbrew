@@ -1,8 +1,13 @@
 export const home = version => ({
 online:['Stay online','随时在线'],
-standbyTitle:['One more idea<br>on the go?','刚出门，<br>又想到一个任务？'],
-standbyCopy:['Send it to Codex from your phone. By default, LidBrew keeps your Mac awake on power, even when the last task is done. Lock the screen or turn off the display before you go.','用手机发给 Codex。Mac 充电时，即使上一项任务已经结束，LidBrew 也会让它保持清醒。锁屏或熄屏都可以。'],
-standbySetup:['Set up remote access first. Keep Codex open and your Mac online. LidBrew can’t wake a sleeping Mac remotely.','请先设置好 Codex 远程连接，保持客户端运行和 Mac 联网。LidBrew 无法远程唤醒已睡眠的 Mac。'],
+phoneHeadline:['Close the lid. Keep going on your phone.','合上电脑，带着手机继续工作。'],
+phoneLink:['Phone setup ↓','手机接续指南 ↓'],
+phoneTest:['Tested on power · LidBrew 2.6.0 preview','接电实测 · LidBrew 2.6.0 测试版'],
+phoneResult:['Lid closed at 15:10:39. The Mac ran a request from the phone at 15:11:01. The screen stayed dark until 15:11:22.','15:10:39 检测到合盖。15:11:01，Mac 执行了手机发来的指令。15:11:22，屏幕才亮起。'],
+phoneGuide:['See the setup and test results →','查看连接步骤和实测记录 →'],
+standbyTitle:['Same Mac.<br>Same Codex thread.','同一台 Mac，<br>接着刚才的对话。'],
+standbyCopy:['You’re halfway out the door when you remember one last thing. “Run the tests when you’re done.” Send it in the same Codex thread on your phone. Your Mac does the work.','刚走到电梯口，想起漏说了一句「改完顺手跑一下测试」。打开手机上的 Codex，在原对话里补上。干活的还是桌上那台 Mac。'],
+standbySetup:['Codex handles remote access. LidBrew keeps your Mac awake. Plug in, stay connected, turn on Stay online, and try connecting from your phone before you leave.','Codex 负责远程连接，LidBrew 让 Mac 保持清醒。先接电、联网，开启「随时在线」并用手机试连。'],
 automatic:['Automatic','自动守护'],
 tryControls:['Try the switches','试试这两个开关'],
 onlineHint:['Stay awake even without AI tasks','即使没有 AI 任务也保持唤醒'],
@@ -38,7 +43,7 @@ darkLine:['“Screen off. AI on.”','「屏幕休息，AI 不休息。」'],
 lockHint:['Press ⌃⌘Q to lock. A dark screen isn’t always locked.','离座前按 ⌃⌘Q 锁屏。「立即熄屏」只关闭显示器。'],
 how:['How it works','工作原理'],features:['Features','功能'],faq:['FAQ','常见问题'],download:['Download','下载'],get:['Download for Mac','下载 Mac 版'],play:['See it in action','观看演示'],eyebrow:['A menu bar app for Mac','Mac 菜单栏工具'],
 headline:['Your agents<br>need coffee.<br><em>You need sleep.</em>','你的 AI 需要咖啡，<br><em>而你需要睡眠。</em>'],
-sub:['Close your MacBook while Codex or Claude Code works. LidBrew checks for heat and stalled tasks. Turn off Stay online to let your Mac sleep when the work is done.','合上 MacBook，让 Codex 或 Claude Code 继续工作。LidBrew 留意温度和任务进展。想让 Mac 忙完也休息？关掉「随时在线」。'],
+sub:['LidBrew keeps your MacBook awake for Codex and Claude Code. Open the same Codex thread on your phone and pick up where you left off.','LidBrew 让 MacBook 合盖后也能继续运行 Codex 和 Claude Code。用手机打开原来的 Codex 对话，补一句，Mac 接着做。'],
 guardLink:['Overnight safeguards','合盖后的三项保护'],
 guardTitle:['What happens while I sleep?','我睡着以后，Mac 呢？'],
 guards:[[
@@ -76,6 +81,7 @@ cards:[[
 ['照看电量与温度','默认仅充电时运行。允许使用电池时，电量降至 20% 会停止守护。在可读取温度的 Mac 上，默认温度上限为 85°C。']
 ]],
 questions:[[
+['Can I continue a Codex task from my phone with my MacBook closed?','Yes, if Codex remote access is set up and your Mac stays awake, online, and running Codex. In a plugged-in test with a LidBrew 2.6.0 preview, we continued the same local task with the lid open, with the screen locked and off, and with the lid closed. LidBrew can’t wake a sleeping Mac.'],
 ['Can I wake my Mac from my phone?', 'Stay online keeps your Mac awake so you can reconnect through a remote service you’ve already set up. It can’t wake a sleeping Mac or restore a lost network connection. Set up Codex remote access and test it before leaving.'],
 ['Will my Mac sleep when the last task ends?', 'By default, Stay online keeps your Mac awake between tasks on power. Turn it off for a 60-second countdown after the last tracked task. A new task at second 59 cancels the countdown. Otherwise LidBrew restores normal sleep settings. With the lid open, it stops there. With the lid closed, it requests sleep only after the final checks pass.'],
 ['Can I hide LidBrew from the Dock?', 'Close the last window and choose Keep Running in Background, or select Keep in Menu Bar Only from More. Protection continues. Click the coffee cup and choose Open LidBrew to bring it back. Select Remember my choice to skip the prompt. Change it under Startup & updates.'],
@@ -90,6 +96,7 @@ questions:[[
 ['Why does closed-lid mode need permission?','LidBrew temporarily changes system sleep settings. One-time approval enables closed-lid protection by default. You can switch it on or off while tasks run. Keep the lid open while switching. Manual sessions can also be approved individually. Open-lid protection needs no administrator approval.'],
 ['What if my Mac has no temperature reading?','LidBrew still checks the macOS thermal state. Serious or critical thermal pressure ends protection, even without a chip reading. When readings are available, LidBrew also checks the hottest chip sensor it can read. The default cutoff is 85°C, adjustable from 60 to 95°C. LidBrew does not control the fans.']
 ],[
+['MacBook 合盖后，能用手机继续同一个 Codex 任务吗？','可以，前提是 Mac 保持清醒、联网，Codex 正在运行且已配置远程访问。我们用接电的 MacBook 和 LidBrew 2.6.0 测试版，在开盖、锁屏熄屏和合盖时，都从手机继续了同一个本地任务。LidBrew 无法唤醒已睡眠的 Mac。'],
 ['可以用手机远程唤醒已经睡着的 Mac 吗？','不可以。「随时在线」能让 Mac 提前保持清醒。请先设置好 Codex 远程连接，离开前用手机试连。Mac 需要联网，Codex 也要保持运行。'],
 ['最后一个任务结束后，Mac 会自动睡眠吗？','自动守护默认开启「随时在线」，接电时任务结束后仍会待命。关掉它，最后一项跟踪任务结束后才开始倒计时。哪怕第 59 秒又来新任务，也会取消倒计时。满 60 秒没有新任务，开盖只恢复系统睡眠设置，合盖且复查通过才请求睡眠。'],
 ['能只保留菜单栏图标吗？','关闭最后一个窗口时选择「在后台继续守护」，或在「更多」里选择「仅在菜单栏运行」，守护会继续。点击菜单栏咖啡杯，选择「打开控制窗口」即可恢复。勾选「记住我的选择」可跳过提示，之后可在「启动与更新」中修改。'],
@@ -112,10 +119,10 @@ states:[[
 ['Stay online','Safe to close the lid','Plugged in · Unlimited','Stay awake between tasks','00:24:16'],
 ['Lid closed','Still working','Waiting for Gemini','Your Mac stays awake','00:25:43'],
 ['Stay online','Standing by','All three tasks finished','Ready for your next task','00:26:11'],
-['Lid closed','Back to work','New Codex task from your phone','Stay awake between tasks','00:32:08']
+['Lid closed','Back to work','Follow-up in the same Codex thread','Stay awake between tasks','00:32:08']
 ],[
 ['随时在线','可以合盖了','充电器供电 · 不限时','任务结束后继续待命','00:24:16'],
 ['已合盖','任务仍在继续','正在等待 Gemini','Mac 正保持唤醒','00:25:43'],
 ['随时在线','Mac 正在待命','3 个任务全部结束','等你发来下一项任务','00:26:11'],
-['已合盖','又开工了','从手机给 Codex 发来新任务','任务结束后继续待命','00:32:08']
+['已合盖','又开工了','手机给原对话补了一句','任务结束后继续待命','00:32:08']
 ]]});

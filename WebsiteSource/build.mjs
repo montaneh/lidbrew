@@ -57,7 +57,9 @@ function render(zh, guide, articles){
   const appDescription = t(
     'Keep your MacBook awake for local Codex and Claude Code tasks with the lid closed. Turn off Stay online to let it sleep after the last tracked task.',
     'LidBrew 是开源 Mac 菜单栏工具。授权后可合盖运行 Codex 和 Claude Code，支持温度和任务停滞保护。默认接电时随时在线，关闭后可在任务结束时恢复睡眠。');
-  const description = guide?.description ?? guide?.intro ?? appDescription;
+  const description = guide?.description ?? guide?.intro ?? t(
+    'Keep Codex and Claude Code running with your MacBook closed. Use Codex remote access to pick up the same task on your phone, or let your Mac sleep when done.',
+    'LidBrew 让 MacBook 合盖后继续运行 Codex 和 Claude Code。设置好 Codex 远程连接，就能用手机接着做 Mac 上的任务。想让 Mac 忙完就睡，关闭「随时在线」即可。');
   const homeURL = zh ? base+'zh/' : base;
   const crumbs = guide ? {'@type':'BreadcrumbList','@id':url+'#trail',itemListElement:[
     {'@type':'ListItem',position:1,name:'LidBrew',item:homeURL},
@@ -91,7 +93,7 @@ function render(zh, guide, articles){
     (guide ? t('Read next','继续阅读') : t('Choose how your Mac stays awake.','选择适合你的防睡眠方式。'))+'</h2><div class="tiles">'+links+'</div></section>';
   let body;
   if (guide) {
-    const sections = guide.sections.map(([h,p])=>'<section><h2>'+h+'</h2>'+(p.startsWith('<ol>')?p:'<div>'+p+'</div>')+'</section>').join('\n');
+    const sections = guide.sections.map(([h,p,id])=>'<section'+(id?' id="'+escape(id)+'"':'')+'><h2>'+h+'</h2>'+(p.startsWith('<ol>')?p:'<div>'+p+'</div>')+'</section>').join('\n');
     body = `<div class="guideTop" id="top">${vars.header}
       <div class="reading"><div class="kicker"><a href="${root}">LidBrew</a> / ${guide.label}</div>
       <h1>${guide.title}</h1><p>${guide.intro}</p>
@@ -105,7 +107,7 @@ function render(zh, guide, articles){
   } else {
     const [mode,state,detail,policy,elapsed] = vars.states[0];
     const panels = (items,icons) => items.map(([h,p],i)=>'<div>'+(icons?icon(icons[i]):'')+'<h3>'+h+'</h3><p>'+p+'</p></div>').join('\n');
-    const tags = ['remote','after-tasks','menu-bar','updates','remove','clients','display','history','privacy','limits','safety','permissions','heat'];
+    const tags = ['phone','remote','after-tasks','menu-bar','updates','remove','clients','display','history','privacy','limits','safety','permissions','heat'];
     if (vars.questions.length !== tags.length) throw Error('Missing FAQ anchor');
     const clients = [
       ['Codex',t('Direct','直接识别'),'guides/codex/'],
